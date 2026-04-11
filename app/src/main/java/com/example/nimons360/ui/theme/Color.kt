@@ -2,10 +2,16 @@ package com.example.nimons360.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+val BrandBlue = Color(0xFF1E66C2)
+val BrandBlueContainer = Color(0xFFCFE2FF)
+val AppBackground = Color(0xFFF6F4F8)
+val SurfaceWhite = Color(0xFFFFFFFF)
+val TextPrimary = Color(0xFF1F1F29)
+val TextSecondary = Color(0xFF5A5A67)
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+val BrandBlueDark = Color(0xFF9CC3FF)
+val BrandBlueContainerDark = Color(0xFF1A3A66)
+val AppBackgroundDark = Color(0xFF121219)
+val SurfaceDark = Color(0xFF1C1C24)
+val TextPrimaryDark = Color(0xFFE5E1E8)
+val TextSecondaryDark = Color(0xFFB5B0BB)

@@ -3,12 +3,15 @@ package com.example.nimons360.ui.auth
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.example.nimons360.MainActivity
-import com.example.nimons360.databinding.ActivityLoginBinding
+import com.example.nimons360.R
 import com.example.nimons360.viewmodel.AuthState
 import com.example.nimons360.viewmodel.AuthViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -16,15 +19,23 @@ import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class LoginActivity: AppCompatActivity() {
-    private lateinit var binding: ActivityLoginBinding
     private val viewModel: AuthViewModel by viewModels()
+
+    private lateinit var etEmail: EditText
+    private lateinit var etPassword: EditText
+    private lateinit var btnLogin: Button
+    private lateinit var progressBar: ProgressBar
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityLoginBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        setContentView(R.layout.activity_login)
 
-        binding.btnLogin.setOnClickListener {
+        etEmail = findViewById(R.id.etEmail)
+        etPassword = findViewById(R.id.etPassword)
+        btnLogin = findViewById(R.id.btnLogin)
+        progressBar = findViewById(R.id.progressBar)
+
+        btnLogin.setOnClickListener {
             onClickLogin()
         }
 
@@ -32,15 +43,15 @@ class LoginActivity: AppCompatActivity() {
             viewModel.loginState.collect { state ->
                 when (state) {
                     is AuthState.Idle -> {
-                        binding.progressBar.visibility = View.GONE
-                        binding.btnLogin.isEnabled = true
+                        progressBar.visibility = View.GONE
+                        btnLogin.isEnabled = true
                     }
                     is AuthState.Loading -> {
-                        binding.progressBar.visibility = View.VISIBLE
-                        binding.btnLogin.isEnabled = false
+                        progressBar.visibility = View.VISIBLE
+                        btnLogin.isEnabled = false
                     }
                     is AuthState.Success -> {
-                        binding.progressBar.visibility = View.GONE
+                        progressBar.visibility = View.GONE
                         Toast.makeText(this@LoginActivity, "Login successful!", Toast.LENGTH_SHORT)
                             .show()
                         val intent = Intent(this@LoginActivity, MainActivity::class.java)
@@ -48,8 +59,8 @@ class LoginActivity: AppCompatActivity() {
                         finish()
                     }
                     is AuthState.Error -> {
-                        binding.progressBar.visibility = View.GONE
-                        binding.btnLogin.isEnabled = true
+                        progressBar.visibility = View.GONE
+                        btnLogin.isEnabled = true
                         Toast.makeText(this@LoginActivity, state.message, Toast.LENGTH_SHORT).show()
                         }
                 }
@@ -58,8 +69,8 @@ class LoginActivity: AppCompatActivity() {
     }
 
     private fun onClickLogin() {
-        val email = binding.etEmail.text.toString()
-        val password = binding.etPassword.text.toString()
+        val email = etEmail.text.toString()
+        val password = etPassword.text.toString()
         viewModel.login(email, password)
     }
 }

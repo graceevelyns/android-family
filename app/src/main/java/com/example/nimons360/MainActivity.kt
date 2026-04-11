@@ -1,18 +1,148 @@
 package com.example.nimons360
 
 import android.os.Bundle
+import android.view.View
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
-import com.example.nimons360.databinding.ActivityMainBinding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentContainerView
+import androidx.fragment.app.FragmentManager
+import androidx.fragment.app.commit
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.example.nimons360.ui.components.BottomNavDestination
+import com.example.nimons360.ui.components.MainBottomBar
+import com.example.nimons360.ui.families.FamiliesScreen
+import com.example.nimons360.ui.home.HomeScreen
+import com.example.nimons360.ui.map.MapFragment
+import com.example.nimons360.ui.profile.ProfileFragment
+import com.example.nimons360.ui.theme.Nimons360Theme
 
 class MainActivity : AppCompatActivity() {
-
-    private lateinit var binding: ActivityMainBinding
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        setContent {
+            Nimons360Theme {
+                MainScreen(supportFragmentManager)
+            }
+        }
+    }
+}
 
-        // TODO: Set up Bottom Navigation and fragment switching for each menu destination.
+private object MainRoutes {
+    const val HOME = "home"
+    const val MAP = "map"
+    const val FAMILIES = "families"
+    const val PROFILE = "profile"
+}
+
+private val topLevelDestinations = listOf(
+    BottomNavDestination(MainRoutes.HOME, R.string.home, R.drawable.ic_home_24),
+    BottomNavDestination(MainRoutes.MAP, R.string.map, R.drawable.ic_map_pin_24),
+    BottomNavDestination(MainRoutes.FAMILIES, R.string.families, R.drawable.ic_groups_24)
+)
+
+@Composable
+private fun MainScreen(fragmentManager: FragmentManager) {
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route ?: MainRoutes.HOME
+
+    BackHandler(enabled = currentRoute == MainRoutes.PROFILE) {
+        navController.popBackStack()
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (currentRoute != MainRoutes.PROFILE) {
+                MainBottomBar(
+                    destinations = topLevelDestinations,
+                    currentRoute = currentRoute,
+                    onDestinationClick = { route ->
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                )
+            }
+        }
+    ) { paddingValues ->
+        NavHost(
+            navController = navController,
+            startDestination = MainRoutes.HOME,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            composable(MainRoutes.HOME) {
+                HomeScreen(
+                    onProfileClick = {
+                        navController.navigate(MainRoutes.PROFILE) {
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
+            composable(MainRoutes.MAP) {
+                FragmentScreenHost(fragmentManager, MainRoutes.MAP) { MapFragment() }
+            }
+            composable(MainRoutes.FAMILIES) { FamiliesScreen() }
+            composable(MainRoutes.PROFILE) {
+                FragmentScreenHost(fragmentManager, MainRoutes.PROFILE) { ProfileFragment() }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FragmentScreenHost(
+    fragmentManager: FragmentManager,
+    tag: String,
+    fragmentFactory: () -> Fragment
+) {
+    val containerId = remember(tag) { View.generateViewId() }
+
+    AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = { context ->
+            FragmentContainerView(context).apply {
+                id = containerId
+            }
+        },
+        update = {
+            if (fragmentManager.findFragmentByTag(tag) == null && !fragmentManager.isStateSaved) {
+                fragmentManager.commit {
+                    replace(containerId, fragmentFactory(), tag)
+                }
+            }
+        }
+    )
+
+    DisposableEffect(tag) {
+        onDispose {
+            val fragment = fragmentManager.findFragmentByTag(tag)
+            if (fragment != null && !fragmentManager.isStateSaved) {
+                fragmentManager.commit { remove(fragment) }
+            }
+        }
     }
 }

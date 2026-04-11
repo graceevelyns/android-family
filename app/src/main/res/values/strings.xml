@@ -1,3 +1,18 @@
 <resources>
     <string name="app_name">Nimons360</string>
+    <string name="login_tagline">Stay connected with those who matter</string>
+    <string name="email_address">Email address</string>
+    <string name="password">Password</string>
+    <string name="sign_in">Sign In</string>
+    <string name="home">Home</string>
+    <string name="map">Map</string>
+    <string name="families">Families</string>
+    <string name="profile">Profile</string>
+    <string name="open_profile">Open profile</string>
+    <string name="back">Back</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="home_placeholder">Home</string>
+    <string name="map_placeholder">Map</string>
+    <string name="families_placeholder">Families</string>
+    <string name="profile_placeholder">Profile</string>
 </resources>
