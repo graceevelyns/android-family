@@ -2,9 +2,8 @@ package com.example.nimons360.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.nimons360.data.api.ApiService
-import com.example.nimons360.data.api.dto.LoginRequest
-import com.example.nimons360.data.storage.DataStoreManager
+import com.example.nimons360.data.repository.IAuthRepository
+import com.example.nimons360.data.repository.LoginResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,8 +20,7 @@ sealed class AuthState {
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
-    private val apiService: ApiService,
-    private val dataStoreManager: DataStoreManager
+    private val authRepository: IAuthRepository
 ) : ViewModel() {
 
     private val _loginState = MutableStateFlow<AuthState>(AuthState.Idle)
@@ -30,27 +28,20 @@ class AuthViewModel @Inject constructor(
 
     fun login(email: String, password: String) {
         if (email.isBlank() || password.isBlank()) {
-            _loginState.value = AuthState.Error("Email and NIM cannot be empty")
+            _loginState.value = AuthState.Error("Email and password cannot be empty")
             return
         }
 
         _loginState.value = AuthState.Loading
 
         viewModelScope.launch {
-            try {
-                val request = LoginRequest(email = email, password = password)
-                val response = apiService.login(request)
-                if (response.isSuccessful) {
-                    val loginData = response.body()?.data
-                    if (loginData != null) {
-                        dataStoreManager.saveToken(loginData.token)
-                        _loginState.value = AuthState.Success
-                    }
-                } else {
-                    _loginState.value = AuthState.Error("Login failed: ${response.message()}")
+            when (val result = authRepository.login(email = email, password = password)) {
+                is LoginResult.Success -> {
+                    _loginState.value = AuthState.Success
                 }
-            } catch (e: Exception) {
-                _loginState.value = AuthState.Error("An error occurred: ${e.localizedMessage}")
+                is LoginResult.Error -> {
+                    _loginState.value = AuthState.Error(result.message)
+                }
             }
         }
     }

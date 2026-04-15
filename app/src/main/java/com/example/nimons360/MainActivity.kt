@@ -1,5 +1,6 @@
 package com.example.nimons360
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import androidx.activity.compose.BackHandler
@@ -19,25 +20,54 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.commit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.nimons360.data.auth.SessionManager
 import com.example.nimons360.ui.components.BottomNavDestination
 import com.example.nimons360.ui.components.MainBottomBar
+import com.example.nimons360.ui.auth.LoginActivity
 import com.example.nimons360.ui.families.FamiliesScreen
 import com.example.nimons360.ui.home.HomeScreen
 import com.example.nimons360.ui.map.MapFragment
 import com.example.nimons360.ui.profile.ProfileFragment
 import com.example.nimons360.ui.theme.Nimons360Theme
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
+    @Inject
+    lateinit var sessionManager: SessionManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        observeSessionExpiry()
+
         setContent {
             Nimons360Theme {
                 MainScreen(supportFragmentManager)
+            }
+        }
+    }
+
+    private fun observeSessionExpiry() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                sessionManager.sessionExpired.collect {
+                    val intent = Intent(this@MainActivity, LoginActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                    startActivity(intent)
+                    finish()
+                }
             }
         }
     }

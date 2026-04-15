@@ -1,36 +1,51 @@
 package com.example.nimons360.data.storage
 
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 
-private val Context.dataStore by preferencesDataStore(name = "nimons_prefs")
+private const val PREF_NAME = "nimons_preferences"
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = PREF_NAME)
 
-class DataStoreManager(private val context: Context) {
+class DataStoreManager(context: Context) {
 
     companion object {
-        val TOKEN_KEY = stringPreferencesKey("token")
+        private val TOKEN_KEY = stringPreferencesKey("token")
     }
 
+    private val appContext = context.applicationContext
+
     suspend fun saveToken(token: String) {
-        context.dataStore.edit { preferences ->
+        appContext.dataStore.edit { preferences ->
             preferences[TOKEN_KEY] = token
         }
     }
 
     fun getToken(): Flow<String?> {
-        return context.dataStore.data.map { preferences ->
-            preferences[TOKEN_KEY]
-        }
+        return appContext.dataStore.data
+            .catch { exception ->
+                if (exception is IOException) {
+                    emit(emptyPreferences())
+                } else {
+                    throw exception
+                }
+            }
+            .map { preferences ->
+                preferences[TOKEN_KEY]
+            }
     }
 
     suspend fun clearToken() {
-        context.dataStore.edit { preferences ->
+        appContext.dataStore.edit { preferences ->
             preferences.remove(TOKEN_KEY)
         }
     }
 }
-
