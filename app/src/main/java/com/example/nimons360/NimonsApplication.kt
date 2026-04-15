@@ -4,5 +4,8 @@ import android.app.Application
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
-class NimonsApplication : Application()
-
+class NimonsApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+    }
+}

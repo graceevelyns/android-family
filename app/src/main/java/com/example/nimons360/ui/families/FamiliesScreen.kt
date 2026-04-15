@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -22,8 +23,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,12 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Fill
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -150,24 +147,14 @@ fun FamiliesScreen() {
     val pinnedFamilies = visibleFamilies.filter { it.isPinned }
     val allFamilies = visibleFamilies.filterNot { it.isPinned }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = {},
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.primary,
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                PlusIcon()
-            }
-        }
-    ) { innerPadding ->
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background)
         ) {
             Column(
                 modifier = Modifier
@@ -237,8 +224,21 @@ fun FamiliesScreen() {
                     )
                 }
 
-                Spacer(modifier = Modifier.height(96.dp))
+                Spacer(modifier = Modifier.height(88.dp))
             }
+        }
+
+        FloatingActionButton(
+            onClick = {},
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.primary,
+            shape = RoundedCornerShape(15.dp),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 12.dp, bottom = 12.dp)
+                .size(56.dp)
+        ) {
+            PlusIcon(modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -293,13 +293,13 @@ private fun FamilyRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 15.dp),
+            .padding(horizontal = 14.dp, vertical = 18.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(30.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .size(32.dp)
+                .clip(RoundedCornerShape(11.dp))
                 .background(accentColor),
             contentAlignment = Alignment.Center
         ) {
@@ -307,24 +307,29 @@ private fun FamilyRow(
                 painter = painterResource(id = family.iconRes),
                 contentDescription = family.name,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(19.dp)
             )
         }
 
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(11.dp))
 
         Text(
             text = family.name,
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 15.sp
             ),
             modifier = Modifier.weight(1f)
         )
 
-        PinIcon(
+        Icon(
+            painter = painterResource(id = R.drawable.ic_push_pin_24),
+            contentDescription = null,
             tint = pinTint,
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier
+                .size(17.dp)
+                .offset(x = (-2).dp, y = (-1).dp)
         )
     }
 }
@@ -363,7 +368,7 @@ private fun PlusIcon(
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.primary
 ) {
-    Canvas(modifier = modifier.size(22.dp)) {
+    Canvas(modifier = modifier) {
         val strokeWidth = size.minDimension * 0.12f
         drawLine(
             color = tint,
@@ -379,41 +384,6 @@ private fun PlusIcon(
             strokeWidth = strokeWidth,
             cap = StrokeCap.Round
         )
-    }
-}
-
-@Composable
-private fun PinIcon(
-    tint: Color,
-    modifier: Modifier = Modifier
-) {
-    Canvas(modifier = modifier) {
-        rotate(degrees = 35f, pivot = center) {
-            drawRoundRect(
-                color = tint,
-                topLeft = Offset(size.width * 0.20f, size.height * 0.15f),
-                size = Size(size.width * 0.42f, size.height * 0.28f),
-                cornerRadius = CornerRadius(size.minDimension * 0.10f, size.minDimension * 0.10f),
-                style = Fill
-            )
-
-            val bodyPath = Path().apply {
-                moveTo(size.width * 0.24f, size.height * 0.40f)
-                lineTo(size.width * 0.58f, size.height * 0.40f)
-                lineTo(size.width * 0.44f, size.height * 0.66f)
-                lineTo(size.width * 0.38f, size.height * 0.66f)
-                close()
-            }
-            drawPath(color = tint, path = bodyPath)
-
-            drawLine(
-                color = tint,
-                start = Offset(size.width * 0.41f, size.height * 0.62f),
-                end = Offset(size.width * 0.41f, size.height * 0.94f),
-                strokeWidth = size.minDimension * 0.11f,
-                cap = StrokeCap.Round
-            )
-        }
     }
 }
 
