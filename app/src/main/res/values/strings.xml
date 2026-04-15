@@ -15,4 +15,10 @@
     <string name="map_placeholder">Map</string>
     <string name="families_placeholder">Families</string>
     <string name="profile_placeholder">Profile</string>
+    <string name="search_families_hint">Search families...</string>
+    <string name="filter_all">All</string>
+    <string name="filter_my_families">My Families</string>
+    <string name="pinned">PINNED</string>
+    <string name="all_families">ALL FAMILIES</string>
+    <string name="no_families_found">No families found for this filter.</string>
 </resources>
