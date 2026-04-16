@@ -50,6 +50,7 @@ import com.example.nimons360.ui.families.components.SectionTitle
 import com.example.nimons360.ui.theme.Nimons360Theme
 import com.example.nimons360.viewmodel.FamilyDetailScreenState
 import com.example.nimons360.viewmodel.FamilyDetailViewModel
+import kotlinx.coroutines.flow.collectLatest
 import java.util.Locale
 
 @Composable
@@ -68,24 +69,36 @@ fun FamilyDetailScreen(
         viewModel.loadFamilyDetail(familyId = familyId)
     }
 
+    LaunchedEffect(viewModel) {
+        viewModel.messages.collectLatest { message ->
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    LaunchedEffect(uiState.family?.isMember) {
+        when (uiState.family?.isMember) {
+            true -> {
+                showJoinDialog = false
+                joinCode = ""
+            }
+            false -> showLeaveDialog = false
+            null -> Unit
+        }
+    }
+
     val family = uiState.family
 
     if (family != null && showJoinDialog) {
         JoinFamilyDialog(
             familyCode = joinCode,
+            isSubmitting = uiState.isActionLoading,
             onCodeChange = { joinCode = it.uppercase(Locale.ENGLISH) },
             onDismiss = {
                 showJoinDialog = false
                 joinCode = ""
             },
             onJoinClick = {
-                showJoinDialog = false
-                joinCode = ""
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.family_action_not_connected),
-                    Toast.LENGTH_SHORT
-                ).show()
+                viewModel.joinFamily(joinCode.trim())
             }
         )
     }
@@ -93,14 +106,10 @@ fun FamilyDetailScreen(
     if (family != null && showLeaveDialog) {
         LeaveFamilyDialog(
             familyName = family.name,
+            isSubmitting = uiState.isActionLoading,
             onDismiss = { showLeaveDialog = false },
             onLeaveClick = {
-                showLeaveDialog = false
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.family_action_not_connected),
-                    Toast.LENGTH_SHORT
-                ).show()
+                viewModel.leaveFamily()
             }
         )
     }
@@ -109,6 +118,7 @@ fun FamilyDetailScreen(
         uiState.isLoading -> FamilyDetailLoadingState()
         family != null -> FamilyDetailContent(
             family = family,
+            isActionLoading = uiState.isActionLoading,
             onCopyFamilyCode = {
                 clipboardManager.setText(AnnotatedString(family.familyCode))
                 Toast.makeText(
@@ -130,6 +140,7 @@ fun FamilyDetailScreen(
 @Composable
 private fun FamilyDetailContent(
     family: FamilyDetailUiModel,
+    isActionLoading: Boolean,
     onCopyFamilyCode: () -> Unit,
     onJoinFamilyClick: () -> Unit,
     onLeaveFamilyClick: () -> Unit
@@ -170,7 +181,7 @@ private fun FamilyDetailContent(
                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(onClick = onLeaveFamilyClick)
+                        .clickable(enabled = !isActionLoading, onClick = onLeaveFamilyClick)
                         .padding(vertical = 10.dp)
                         .wrapContentWidth(Alignment.CenterHorizontally)
                 )
@@ -183,6 +194,7 @@ private fun FamilyDetailContent(
                 Spacer(modifier = Modifier.height(18.dp))
                 Button(
                     onClick = onJoinFamilyClick,
+                    enabled = !isActionLoading,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
@@ -282,6 +294,7 @@ private fun FamilyDetailMemberPreview() {
     Nimons360Theme {
         FamilyDetailContent(
             family = detailFamilyDemoData.first(),
+            isActionLoading = false,
             onCopyFamilyCode = {},
             onJoinFamilyClick = {},
             onLeaveFamilyClick = {}
@@ -295,6 +308,7 @@ private fun FamilyDetailNonMemberPreview() {
     Nimons360Theme {
         FamilyDetailContent(
             family = detailFamilyDemoData.first { !it.isMember },
+            isActionLoading = false,
             onCopyFamilyCode = {},
             onJoinFamilyClick = {},
             onLeaveFamilyClick = {}

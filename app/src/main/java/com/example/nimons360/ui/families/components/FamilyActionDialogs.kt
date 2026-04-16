@@ -39,6 +39,7 @@ import com.example.nimons360.R
 @Composable
 internal fun JoinFamilyDialog(
     familyCode: String,
+    isSubmitting: Boolean,
     onCodeChange: (String) -> Unit,
     onDismiss: () -> Unit,
     onJoinClick: () -> Unit
@@ -95,6 +96,7 @@ internal fun JoinFamilyDialog(
                 OutlinedTextField(
                     value = familyCode,
                     onValueChange = onCodeChange,
+                    enabled = !isSubmitting,
                     singleLine = true,
                     label = {
                         Text(
@@ -141,13 +143,13 @@ internal fun JoinFamilyDialog(
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
-                            .clickable(onClick = onDismiss)
+                            .clickable(enabled = !isSubmitting, onClick = onDismiss)
                             .padding(horizontal = 16.dp, vertical = 12.dp)
                     )
 
                     Button(
                         onClick = onJoinClick,
-                        enabled = familyCode.isNotBlank(),
+                        enabled = familyCode.isNotBlank() && !isSubmitting,
                         shape = RoundedCornerShape(18.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
@@ -169,6 +171,7 @@ internal fun JoinFamilyDialog(
 @Composable
 internal fun LeaveFamilyDialog(
     familyName: String,
+    isSubmitting: Boolean,
     onDismiss: () -> Unit,
     onLeaveClick: () -> Unit
 ) {
@@ -231,12 +234,13 @@ internal fun LeaveFamilyDialog(
                         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
-                            .clickable(onClick = onDismiss)
+                            .clickable(enabled = !isSubmitting, onClick = onDismiss)
                             .padding(horizontal = 16.dp, vertical = 12.dp)
                     )
 
                     Button(
                         onClick = onLeaveClick,
+                        enabled = !isSubmitting,
                         shape = RoundedCornerShape(18.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.error,

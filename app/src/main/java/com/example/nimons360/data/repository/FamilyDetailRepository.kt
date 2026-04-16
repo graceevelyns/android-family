@@ -2,17 +2,26 @@ package com.example.nimons360.data.repository
 
 import com.example.nimons360.data.api.ApiService
 import com.example.nimons360.data.api.dto.FamilyDetailResponse
+import com.example.nimons360.data.api.dto.JoinFamilyRequest
+import com.example.nimons360.data.api.dto.LeaveFamilyRequest
 import com.example.nimons360.data.model.FamilyDetail
 import com.example.nimons360.data.model.FamilyDetailMember
 import javax.inject.Inject
 
 interface IFamilyDetailRepository {
     suspend fun getFamilyDetail(familyId: Int): FamilyDetailResult
+    suspend fun joinFamily(familyId: Int, familyCode: String): FamilyActionResult
+    suspend fun leaveFamily(familyId: Int): FamilyActionResult
 }
 
 sealed interface FamilyDetailResult {
     data class Success(val family: FamilyDetail) : FamilyDetailResult
     data class Error(val message: String) : FamilyDetailResult
+}
+
+sealed interface FamilyActionResult {
+    data object Success : FamilyActionResult
+    data class Error(val message: String) : FamilyActionResult
 }
 
 class FamilyDetailRepository @Inject constructor(
@@ -35,6 +44,41 @@ class FamilyDetailRepository @Inject constructor(
             }
         } catch (e: Exception) {
             FamilyDetailResult.Error("Failed to load family detail: ${e.localizedMessage ?: "Unknown error"}")
+        }
+    }
+
+    override suspend fun joinFamily(familyId: Int, familyCode: String): FamilyActionResult {
+        return try {
+            val response = apiService.joinFamily(
+                JoinFamilyRequest(
+                    familyId = familyId,
+                    familyCode = familyCode
+                )
+            )
+            if (response.isSuccessful && response.body()?.data?.joined == true) {
+                FamilyActionResult.Success
+            } else {
+                val message = response.message().takeIf { it.isNotBlank() } ?: "HTTP ${response.code()}"
+                FamilyActionResult.Error("Failed to join family: $message")
+            }
+        } catch (e: Exception) {
+            FamilyActionResult.Error("Failed to join family: ${e.localizedMessage ?: "Unknown error"}")
+        }
+    }
+
+    override suspend fun leaveFamily(familyId: Int): FamilyActionResult {
+        return try {
+            val response = apiService.leaveFamily(
+                LeaveFamilyRequest(familyId = familyId)
+            )
+            if (response.isSuccessful && response.body()?.data?.left == true) {
+                FamilyActionResult.Success
+            } else {
+                val message = response.message().takeIf { it.isNotBlank() } ?: "HTTP ${response.code()}"
+                FamilyActionResult.Error("Failed to leave family: $message")
+            }
+        } catch (e: Exception) {
+            FamilyActionResult.Error("Failed to leave family: ${e.localizedMessage ?: "Unknown error"}")
         }
     }
 }
