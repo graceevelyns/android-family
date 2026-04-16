@@ -32,4 +32,10 @@
     <string name="family_code_copied">Family code copied</string>
     <string name="you">You</string>
     <string name="copy_family_code">Copy family code</string>
+    <string name="cancel">Cancel</string>
+    <string name="join_family_dialog_title">Join Family</string>
+    <string name="join_family_dialog_description">Enter the family code shared by a member of the family to join.</string>
+    <string name="family_code_input_label">Family Code</string>
+    <string name="ask_family_code_hint">Ask a member of the family for the code</string>
+    <string name="invalid_family_code">Invalid family code</string>
 </resources>
