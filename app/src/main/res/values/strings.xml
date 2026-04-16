@@ -38,4 +38,6 @@
     <string name="family_code_input_label">Family Code</string>
     <string name="ask_family_code_hint">Ask a member of the family for the code</string>
     <string name="invalid_family_code">Invalid family code</string>
+    <string name="leave_family_dialog_title">Leave Family</string>
+    <string name="leave_family_dialog_message">Are you sure you want to leave %1$s Family?</string>
 </resources>

@@ -179,6 +179,7 @@ fun FamilyDetailScreen(familyId: Int) {
     val family = remember(familyId) { detailFamilyDemoData.firstOrNull { it.id == familyId } ?: detailFamilyDemoData.first() }
     var isMember by rememberSaveable(familyId) { mutableStateOf(family.isMember) }
     var showJoinDialog by rememberSaveable(familyId) { mutableStateOf(false) }
+    var showLeaveDialog by rememberSaveable(familyId) { mutableStateOf(false) }
     var joinCode by rememberSaveable(familyId) { mutableStateOf("") }
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
@@ -203,6 +204,17 @@ fun FamilyDetailScreen(familyId: Int) {
                         Toast.LENGTH_SHORT
                     ).show()
                 }
+            }
+        )
+    }
+
+    if (showLeaveDialog) {
+        LeaveFamilyDialog(
+            familyName = family.name,
+            onDismiss = { showLeaveDialog = false },
+            onLeaveClick = {
+                isMember = false
+                showLeaveDialog = false
             }
         )
     }
@@ -248,7 +260,7 @@ fun FamilyDetailScreen(familyId: Int) {
                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { isMember = false }
+                        .clickable { showLeaveDialog = true }
                         .padding(vertical = 10.dp)
                         .wrapContentWidth(Alignment.CenterHorizontally)
                 )
@@ -411,6 +423,95 @@ private fun JoinFamilyDialog(
                     ) {
                         Text(
                             text = stringResource(id = R.string.join_family),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LeaveFamilyDialog(
+    familyName: String,
+    onDismiss: () -> Unit,
+    onLeaveClick: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = FamilyAccentCoral.copy(alpha = 0.42f),
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_groups_24),
+                            contentDescription = null,
+                            tint = Color(0xFFB8322A),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Text(
+                    text = stringResource(id = R.string.leave_family_dialog_title),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(
+                    text = stringResource(id = R.string.leave_family_dialog_message, familyName),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.secondary,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(22.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.cancel),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .clickable(onClick = onDismiss)
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                    )
+
+                    Button(
+                        onClick = onLeaveClick,
+                        shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFC73229),
+                            contentColor = Color.White
+                        ),
+                        modifier = Modifier.width(98.dp)
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.leave_family),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
