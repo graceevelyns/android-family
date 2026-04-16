@@ -27,9 +27,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -216,7 +219,14 @@ internal fun LeaveFamilyDialog(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = stringResource(id = R.string.leave_family_dialog_message, familyName),
+                    text = buildAnnotatedString {
+                        append(stringResource(id = R.string.leave_family_dialog_message_prefix))
+                        append(" ")
+                        withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                            append(familyName)
+                        }
+                        append("?")
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.secondary,
                     textAlign = TextAlign.Center
@@ -249,7 +259,7 @@ internal fun LeaveFamilyDialog(
                         modifier = Modifier.width(98.dp)
                     ) {
                         Text(
-                            text = stringResource(id = R.string.leave_family),
+                            text = stringResource(id = R.string.leave),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }
