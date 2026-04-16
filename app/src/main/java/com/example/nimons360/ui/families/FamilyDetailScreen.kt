@@ -3,6 +3,8 @@ package com.example.nimons360.ui.families
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,17 +13,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -32,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.nimons360.R
 import com.example.nimons360.ui.families.components.FamilyCodeCard
 import com.example.nimons360.ui.families.components.FamilyDetailHeader
@@ -42,21 +48,29 @@ import com.example.nimons360.ui.families.components.MemberLockNotice
 import com.example.nimons360.ui.families.components.MembersCard
 import com.example.nimons360.ui.families.components.SectionTitle
 import com.example.nimons360.ui.theme.Nimons360Theme
+import com.example.nimons360.viewmodel.FamilyDetailScreenState
+import com.example.nimons360.viewmodel.FamilyDetailViewModel
 import java.util.Locale
 
 @Composable
-fun FamilyDetailScreen(familyId: Int) {
-    val family = remember(familyId) {
-        detailFamilyDemoData.firstOrNull { it.id == familyId } ?: detailFamilyDemoData.first()
-    }
-    var isMember by rememberSaveable(familyId) { mutableStateOf(family.isMember) }
+fun FamilyDetailScreen(
+    familyId: Int,
+    viewModel: FamilyDetailViewModel = viewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val clipboardManager = LocalClipboardManager.current
+    val context = LocalContext.current
     var showJoinDialog by rememberSaveable(familyId) { mutableStateOf(false) }
     var showLeaveDialog by rememberSaveable(familyId) { mutableStateOf(false) }
     var joinCode by rememberSaveable(familyId) { mutableStateOf("") }
-    val clipboardManager = LocalClipboardManager.current
-    val context = LocalContext.current
 
-    if (showJoinDialog) {
+    LaunchedEffect(familyId) {
+        viewModel.loadFamilyDetail(familyId = familyId)
+    }
+
+    val family = uiState.family
+
+    if (family != null && showJoinDialog) {
         JoinFamilyDialog(
             familyCode = joinCode,
             onCodeChange = { joinCode = it.uppercase(Locale.ENGLISH) },
@@ -65,32 +79,61 @@ fun FamilyDetailScreen(familyId: Int) {
                 joinCode = ""
             },
             onJoinClick = {
-                if (joinCode.trim() == family.familyCode) {
-                    isMember = true
-                    showJoinDialog = false
-                    joinCode = ""
-                } else {
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.invalid_family_code),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
+                showJoinDialog = false
+                joinCode = ""
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.family_action_not_connected),
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         )
     }
 
-    if (showLeaveDialog) {
+    if (family != null && showLeaveDialog) {
         LeaveFamilyDialog(
             familyName = family.name,
             onDismiss = { showLeaveDialog = false },
             onLeaveClick = {
-                isMember = false
                 showLeaveDialog = false
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.family_action_not_connected),
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         )
     }
 
+    when {
+        uiState.isLoading -> FamilyDetailLoadingState()
+        family != null -> FamilyDetailContent(
+            family = family,
+            onCopyFamilyCode = {
+                clipboardManager.setText(AnnotatedString(family.familyCode))
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.family_code_copied),
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
+            onJoinFamilyClick = { showJoinDialog = true },
+            onLeaveFamilyClick = { showLeaveDialog = true }
+        )
+        else -> FamilyDetailErrorState(
+            uiState = uiState,
+            onRetryClick = { viewModel.loadFamilyDetail(familyId = familyId, forceRefresh = true) }
+        )
+    }
+}
+
+@Composable
+private fun FamilyDetailContent(
+    family: FamilyDetailUiModel,
+    onCopyFamilyCode: () -> Unit,
+    onJoinFamilyClick: () -> Unit,
+    onLeaveFamilyClick: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -102,26 +145,21 @@ fun FamilyDetailScreen(familyId: Int) {
             iconRes = family.iconRes,
             memberCount = family.members.size,
             createdAt = family.createdAt,
-            isMember = isMember
+            isMember = family.isMember
         )
 
         Column(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
-            if (isMember) {
-                FamilyCodeCard(
-                    familyCode = family.familyCode,
-                    onCopyClick = {
-                        clipboardManager.setText(AnnotatedString(family.familyCode))
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.family_code_copied),
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                )
+            if (family.isMember) {
+                if (family.familyCode.isNotBlank()) {
+                    FamilyCodeCard(
+                        familyCode = family.familyCode,
+                        onCopyClick = onCopyFamilyCode
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
 
-                Spacer(modifier = Modifier.height(12.dp))
                 SectionTitle(text = stringResource(id = R.string.members))
                 Spacer(modifier = Modifier.height(8.dp))
                 MembersCard(members = family.members)
@@ -132,7 +170,7 @@ fun FamilyDetailScreen(familyId: Int) {
                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { showLeaveDialog = true }
+                        .clickable(onClick = onLeaveFamilyClick)
                         .padding(vertical = 10.dp)
                         .wrapContentWidth(Alignment.CenterHorizontally)
                 )
@@ -144,11 +182,11 @@ fun FamilyDetailScreen(familyId: Int) {
                 MemberLockNotice()
                 Spacer(modifier = Modifier.height(18.dp))
                 Button(
-                    onClick = { showJoinDialog = true },
+                    onClick = onJoinFamilyClick,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(18.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
@@ -174,11 +212,80 @@ fun FamilyDetailScreen(familyId: Int) {
     }
 }
 
+@Composable
+private fun FamilyDetailLoadingState() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = stringResource(id = R.string.family_detail_loading),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.secondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun FamilyDetailErrorState(
+    uiState: FamilyDetailScreenState,
+    onRetryClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = stringResource(id = R.string.family_detail_error_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = uiState.errorMessage ?: stringResource(id = R.string.family_detail_unknown_error),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.secondary,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(
+                onClick = onRetryClick,
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
+            ) {
+                Text(text = stringResource(id = R.string.retry))
+            }
+        }
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun FamilyDetailMemberPreview() {
     Nimons360Theme {
-        FamilyDetailScreen(familyId = 1)
+        FamilyDetailContent(
+            family = detailFamilyDemoData.first(),
+            onCopyFamilyCode = {},
+            onJoinFamilyClick = {},
+            onLeaveFamilyClick = {}
+        )
     }
 }
 
@@ -186,6 +293,11 @@ private fun FamilyDetailMemberPreview() {
 @Composable
 private fun FamilyDetailNonMemberPreview() {
     Nimons360Theme {
-        FamilyDetailScreen(familyId = 4)
+        FamilyDetailContent(
+            family = detailFamilyDemoData.first { !it.isMember },
+            onCopyFamilyCode = {},
+            onJoinFamilyClick = {},
+            onLeaveFamilyClick = {}
+        )
     }
 }

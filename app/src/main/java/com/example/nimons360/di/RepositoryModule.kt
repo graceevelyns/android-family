@@ -1,8 +1,10 @@
 package com.example.nimons360.di
 
 import com.example.nimons360.data.repository.AuthRepository
+import com.example.nimons360.data.repository.FamilyDetailRepository
 import com.example.nimons360.data.repository.FamiliesRepository
 import com.example.nimons360.data.repository.IAuthRepository
+import com.example.nimons360.data.repository.IFamilyDetailRepository
 import com.example.nimons360.data.repository.IFamiliesRepository
 import dagger.Binds
 import dagger.Module
@@ -21,4 +23,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindFamiliesRepository(impl: FamiliesRepository): IFamiliesRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindFamilyDetailRepository(impl: FamilyDetailRepository): IFamilyDetailRepository
 }

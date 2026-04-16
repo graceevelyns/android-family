@@ -3,20 +3,22 @@ package com.example.nimons360.ui.families
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.graphics.Color
 import com.example.nimons360.R
+import com.example.nimons360.data.model.FamilyDetail
 import com.example.nimons360.ui.theme.FamilyAccentCoral
 import com.example.nimons360.ui.theme.FamilyAccentGold
 import com.example.nimons360.ui.theme.FamilyAccentLavender
 import com.example.nimons360.ui.theme.FamilyAccentMint
 import com.example.nimons360.ui.theme.FamilyAccentSky
+import java.util.Locale
 
-internal data class FamilyDetailMemberUiModel(
+data class FamilyDetailMemberUiModel(
     val name: String,
     val email: String,
     val accentColor: Color,
     val isCurrentUser: Boolean = false
 )
 
-internal data class FamilyDetailUiModel(
+data class FamilyDetailUiModel(
     val id: Int,
     val name: String,
     @DrawableRes val iconRes: Int,
@@ -25,6 +27,24 @@ internal data class FamilyDetailUiModel(
     val isMember: Boolean,
     val members: List<FamilyDetailMemberUiModel>
 )
+
+internal fun FamilyDetail.toUiModel(): FamilyDetailUiModel {
+    return FamilyDetailUiModel(
+        id = id,
+        name = name,
+        iconRes = iconUrl.toFamilyIconRes(fallbackId = id),
+        createdAt = createdAt,
+        familyCode = familyCode.orEmpty(),
+        isMember = isMember,
+        members = members.mapIndexed { index, member ->
+            FamilyDetailMemberUiModel(
+                name = member.fullName,
+                email = member.email,
+                accentColor = accentColorForIndex(index)
+            )
+        }
+    )
+}
 
 internal val detailFamilyDemoData = listOf(
     FamilyDetailUiModel(
@@ -108,3 +128,38 @@ internal val detailFamilyDemoData = listOf(
         )
     )
 )
+
+@DrawableRes
+private fun String.toFamilyIconRes(fallbackId: Int): Int {
+    return when (substringAfterLast('/').lowercase(Locale.ENGLISH)) {
+        "family_icon_1.png" -> R.drawable.family_icon_1
+        "family_icon_2.png" -> R.drawable.family_icon_2
+        "family_icon_3.png" -> R.drawable.family_icon_3
+        "family_icon_4.png" -> R.drawable.family_icon_4
+        "family_icon_5.png" -> R.drawable.family_icon_5
+        "family_icon_6.png" -> R.drawable.family_icon_6
+        else -> fallbackFamilyIconRes(fallbackId)
+    }
+}
+
+@DrawableRes
+private fun fallbackFamilyIconRes(fallbackId: Int): Int {
+    return when ((fallbackId % 6).let { if (it == 0) 6 else it }) {
+        1 -> R.drawable.family_icon_1
+        2 -> R.drawable.family_icon_2
+        3 -> R.drawable.family_icon_3
+        4 -> R.drawable.family_icon_4
+        5 -> R.drawable.family_icon_5
+        else -> R.drawable.family_icon_6
+    }
+}
+
+private fun accentColorForIndex(index: Int): Color {
+    return when (index % 5) {
+        0 -> FamilyAccentSky
+        1 -> FamilyAccentCoral
+        2 -> FamilyAccentMint
+        3 -> FamilyAccentGold
+        else -> FamilyAccentLavender
+    }
+}
