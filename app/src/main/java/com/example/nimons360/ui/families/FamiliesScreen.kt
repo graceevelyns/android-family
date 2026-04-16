@@ -51,7 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nimons360.R
 import com.example.nimons360.data.model.FamilyListItem
 import com.example.nimons360.ui.components.AppFilterChip
@@ -101,7 +101,7 @@ private data class FamilyUiModel(
 @Composable
 fun FamiliesScreen(
     onFamilyClick: (Int) -> Unit = {},
-    viewModel: FamiliesViewModel = viewModel()
+    viewModel: FamiliesViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
 

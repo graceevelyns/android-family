@@ -37,7 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nimons360.R
 import com.example.nimons360.ui.families.components.FamilyCodeCard
 import com.example.nimons360.ui.families.components.FamilyDetailHeader
@@ -56,7 +56,7 @@ import java.util.Locale
 @Composable
 fun FamilyDetailScreen(
     familyId: Int,
-    viewModel: FamilyDetailViewModel = viewModel()
+    viewModel: FamilyDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val clipboardManager = LocalClipboardManager.current
