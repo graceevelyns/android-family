@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -79,6 +80,7 @@ private enum class FamilyAccent {
 }
 
 private data class FamilyUiModel(
+    val id: Int,
     val name: String,
     @DrawableRes val iconRes: Int,
     val accent: FamilyAccent,
@@ -88,6 +90,7 @@ private data class FamilyUiModel(
 
 private val demoFamilies = listOf(
     FamilyUiModel(
+        id = 1,
         name = "Maulana Family",
         iconRes = R.drawable.family_icon_1,
         accent = FamilyAccent.CORAL,
@@ -95,6 +98,7 @@ private val demoFamilies = listOf(
         isMine = true
     ),
     FamilyUiModel(
+        id = 2,
         name = "Study Group",
         iconRes = R.drawable.family_icon_2,
         accent = FamilyAccent.SKY,
@@ -102,6 +106,7 @@ private val demoFamilies = listOf(
         isMine = true
     ),
     FamilyUiModel(
+        id = 3,
         name = "Camping Trip",
         iconRes = R.drawable.family_icon_3,
         accent = FamilyAccent.MINT,
@@ -109,6 +114,7 @@ private val demoFamilies = listOf(
         isMine = true
     ),
     FamilyUiModel(
+        id = 4,
         name = "Neighborhood Watch",
         iconRes = R.drawable.family_icon_4,
         accent = FamilyAccent.GOLD,
@@ -116,6 +122,7 @@ private val demoFamilies = listOf(
         isMine = false
     ),
     FamilyUiModel(
+        id = 5,
         name = "ITB 2022 Batch",
         iconRes = R.drawable.family_icon_5,
         accent = FamilyAccent.LAVENDER,
@@ -123,6 +130,7 @@ private val demoFamilies = listOf(
         isMine = true
     ),
     FamilyUiModel(
+        id = 6,
         name = "Weekend Riders",
         iconRes = R.drawable.family_icon_6,
         accent = FamilyAccent.TEAL,
@@ -132,7 +140,9 @@ private val demoFamilies = listOf(
 )
 
 @Composable
-fun FamiliesScreen() {
+fun FamiliesScreen(
+    onFamilyClick: (Int) -> Unit = {}
+) {
     var query by rememberSaveable { mutableStateOf("") }
     var selectedFilter by rememberSaveable { mutableStateOf(FamilyFilter.ALL) }
 
@@ -206,7 +216,8 @@ fun FamiliesScreen() {
                     Spacer(modifier = Modifier.height(8.dp))
                     FamiliesCard(
                         families = pinnedFamilies,
-                        activePin = true
+                        activePin = true,
+                        onFamilyClick = onFamilyClick
                     )
                 }
 
@@ -219,7 +230,8 @@ fun FamiliesScreen() {
                 } else {
                     FamiliesCard(
                         families = allFamilies,
-                        activePin = false
+                        activePin = false,
+                        onFamilyClick = onFamilyClick
                     )
                 }
 
@@ -257,7 +269,8 @@ private fun SectionLabel(text: String) {
 @Composable
 private fun FamiliesCard(
     families: List<FamilyUiModel>,
-    activePin: Boolean
+    activePin: Boolean,
+    onFamilyClick: (Int) -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -270,7 +283,8 @@ private fun FamiliesCard(
                 FamilyRow(
                     family = family,
                     activePin = activePin,
-                    pinTint = if (activePin) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                    pinTint = if (activePin) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    onClick = { onFamilyClick(family.id) }
                 )
                 if (index != families.lastIndex) {
                     HorizontalDivider(
@@ -287,7 +301,8 @@ private fun FamiliesCard(
 private fun FamilyRow(
     family: FamilyUiModel,
     activePin: Boolean,
-    pinTint: Color
+    pinTint: Color,
+    onClick: () -> Unit
 ) {
     val accentColor = familyAccentColor(family.accent)
     val pinIconRes = if (activePin) R.drawable.ic_pin_angle_fill else R.drawable.ic_pin_angle
@@ -295,6 +310,7 @@ private fun FamilyRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 23.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

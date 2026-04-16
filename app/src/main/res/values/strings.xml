@@ -21,4 +21,15 @@
     <string name="pinned">PINNED</string>
     <string name="all_families">ALL FAMILIES</string>
     <string name="no_families_found">No families found for this filter.</string>
+    <string name="family_code">FAMILY CODE</string>
+    <string name="share_family_code_hint">Share this code so others can join your family</string>
+    <string name="members">MEMBERS</string>
+    <string name="join_family">Join Family</string>
+    <string name="leave_family">Leave Family</string>
+    <string name="join_family_hint">You\'ll need the family code to join</string>
+    <string name="not_a_member">Not a member</string>
+    <string name="member_details_locked">Join this family to see member details and interact with them on the map.</string>
+    <string name="family_code_copied">Family code copied</string>
+    <string name="you">You</string>
+    <string name="copy_family_code">Copy family code</string>
 </resources>

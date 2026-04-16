@@ -24,15 +24,18 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.nimons360.data.auth.SessionManager
 import com.example.nimons360.ui.components.BottomNavDestination
 import com.example.nimons360.ui.components.MainBottomBar
 import com.example.nimons360.ui.auth.LoginActivity
 import com.example.nimons360.ui.families.FamiliesScreen
+import com.example.nimons360.ui.families.FamilyDetailScreen
 import com.example.nimons360.ui.home.HomeScreen
 import com.example.nimons360.ui.map.MapFragment
 import com.example.nimons360.ui.profile.ProfileFragment
@@ -78,12 +81,21 @@ private object MainRoutes {
     const val MAP = "map"
     const val FAMILIES = "families"
     const val PROFILE = "profile"
+    const val FAMILY_DETAIL = "family_detail/{familyId}"
+
+    fun familyDetail(familyId: Int): String = "family_detail/$familyId"
 }
 
 private val topLevelDestinations = listOf(
     BottomNavDestination(MainRoutes.HOME, R.string.home, R.drawable.ic_home_24),
     BottomNavDestination(MainRoutes.MAP, R.string.map, R.drawable.ic_map_pin_24),
     BottomNavDestination(MainRoutes.FAMILIES, R.string.families, R.drawable.ic_groups_24)
+)
+
+private val topLevelRoutes = setOf(
+    MainRoutes.HOME,
+    MainRoutes.MAP,
+    MainRoutes.FAMILIES
 )
 
 @Composable
@@ -99,7 +111,7 @@ private fun MainScreen(fragmentManager: FragmentManager) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (currentRoute != MainRoutes.PROFILE) {
+            if (currentRoute in topLevelRoutes) {
                 MainBottomBar(
                     destinations = topLevelDestinations,
                     currentRoute = currentRoute,
@@ -135,7 +147,25 @@ private fun MainScreen(fragmentManager: FragmentManager) {
             composable(MainRoutes.MAP) {
                 FragmentScreenHost(fragmentManager, MainRoutes.MAP) { MapFragment() }
             }
-            composable(MainRoutes.FAMILIES) { FamiliesScreen() }
+            composable(MainRoutes.FAMILIES) {
+                FamiliesScreen(
+                    onFamilyClick = { familyId ->
+                        navController.navigate(MainRoutes.familyDetail(familyId)) {
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
+            composable(
+                route = MainRoutes.FAMILY_DETAIL,
+                arguments = listOf(
+                    navArgument("familyId") { type = NavType.IntType }
+                )
+            ) { backStack ->
+                FamilyDetailScreen(
+                    familyId = backStack.arguments?.getInt("familyId") ?: 1
+                )
+            }
             composable(MainRoutes.PROFILE) {
                 FragmentScreenHost(fragmentManager, MainRoutes.PROFILE) { ProfileFragment() }
             }
