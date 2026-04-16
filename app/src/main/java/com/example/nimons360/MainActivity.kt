@@ -19,7 +19,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.FragmentManager
-import androidx.fragment.app.commit
+import androidx.fragment.app.commitNow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -29,9 +29,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.nimons360.data.auth.SessionManager
+import com.example.nimons360.ui.auth.LoginActivity
 import com.example.nimons360.ui.components.BottomNavDestination
 import com.example.nimons360.ui.components.MainBottomBar
-import com.example.nimons360.ui.auth.LoginActivity
 import com.example.nimons360.ui.families.FamiliesScreen
 import com.example.nimons360.ui.home.HomeScreen
 import com.example.nimons360.ui.map.MapFragment
@@ -160,7 +160,7 @@ private fun FragmentScreenHost(
         },
         update = {
             if (fragmentManager.findFragmentByTag(tag) == null && !fragmentManager.isStateSaved) {
-                fragmentManager.commit {
+                fragmentManager.commitNow {
                     replace(containerId, fragmentFactory(), tag)
                 }
             }
@@ -171,7 +171,9 @@ private fun FragmentScreenHost(
         onDispose {
             val fragment = fragmentManager.findFragmentByTag(tag)
             if (fragment != null && !fragmentManager.isStateSaved) {
-                fragmentManager.commit { remove(fragment) }
+                fragmentManager.commitNow {
+                    remove(fragment)
+                }
             }
         }
     }
