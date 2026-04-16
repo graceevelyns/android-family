@@ -21,6 +21,9 @@
     <string name="pinned">PINNED</string>
     <string name="all_families">ALL FAMILIES</string>
     <string name="no_families_found">No families found for this filter.</string>
+    <string name="families_loading">Loading families...</string>
+    <string name="families_error_title">Unable to load families</string>
+    <string name="retry">Retry</string>
     <string name="family_code">FAMILY CODE</string>
     <string name="share_family_code_hint">Share this code so others can join your family</string>
     <string name="members">MEMBERS</string>
