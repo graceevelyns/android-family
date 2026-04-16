@@ -4,6 +4,8 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,10 +19,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -28,6 +32,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -46,10 +52,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.nimons360.R
+import com.example.nimons360.data.model.FamilyListItem
 import com.example.nimons360.ui.components.AppFilterChip
 import com.example.nimons360.ui.components.AppSearchField
-import com.example.nimons360.ui.theme.Nimons360Theme
 import com.example.nimons360.ui.theme.FamilyAccentCoral
 import com.example.nimons360.ui.theme.FamilyAccentCoralDark
 import com.example.nimons360.ui.theme.FamilyAccentGold
@@ -62,10 +72,14 @@ import com.example.nimons360.ui.theme.FamilyAccentSky
 import com.example.nimons360.ui.theme.FamilyAccentSkyDark
 import com.example.nimons360.ui.theme.FamilyAccentTeal
 import com.example.nimons360.ui.theme.FamilyAccentTealDark
+import com.example.nimons360.ui.theme.Nimons360Theme
 import com.example.nimons360.ui.theme.SurfaceTintDividerDark
 import com.example.nimons360.ui.theme.SurfaceTintDividerLight
+import com.example.nimons360.viewmodel.FamiliesScreenState
+import com.example.nimons360.viewmodel.FamiliesViewModel
+import java.util.Locale
 
-private enum class FamilyFilter {
+internal enum class FamilyFilter {
     ALL,
     MINE
 }
@@ -80,6 +94,7 @@ private enum class FamilyAccent {
 }
 
 private data class FamilyUiModel(
+    val id: Int,
     val name: String,
     @DrawableRes val iconRes: Int,
     val accent: FamilyAccent,
@@ -87,57 +102,57 @@ private data class FamilyUiModel(
     val isMine: Boolean
 )
 
-private val demoFamilies = listOf(
-    FamilyUiModel(
-        name = "Maulana Family",
-        iconRes = R.drawable.family_icon_1,
-        accent = FamilyAccent.CORAL,
-        isPinned = true,
-        isMine = true
-    ),
-    FamilyUiModel(
-        name = "Study Group",
-        iconRes = R.drawable.family_icon_2,
-        accent = FamilyAccent.SKY,
-        isPinned = true,
-        isMine = true
-    ),
-    FamilyUiModel(
-        name = "Camping Trip",
-        iconRes = R.drawable.family_icon_3,
-        accent = FamilyAccent.MINT,
-        isPinned = false,
-        isMine = true
-    ),
-    FamilyUiModel(
-        name = "Neighborhood Watch",
-        iconRes = R.drawable.family_icon_4,
-        accent = FamilyAccent.GOLD,
-        isPinned = false,
-        isMine = false
-    ),
-    FamilyUiModel(
-        name = "ITB 2022 Batch",
-        iconRes = R.drawable.family_icon_5,
-        accent = FamilyAccent.LAVENDER,
-        isPinned = false,
-        isMine = true
-    ),
-    FamilyUiModel(
-        name = "Weekend Riders",
-        iconRes = R.drawable.family_icon_6,
-        accent = FamilyAccent.TEAL,
-        isPinned = false,
-        isMine = false
+@Composable
+fun FamiliesScreen(
+    onFamilyClick: (Int) -> Unit = {},
+    viewModel: FamiliesViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    LaunchedEffect(Unit) {
+        viewModel.loadFamilies()
+    }
+
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.loadFamilies(forceRefresh = true)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    FamiliesContent(
+        uiState = uiState,
+        onRetryClick = { viewModel.loadFamilies(forceRefresh = true) },
+        onPinClick = viewModel::togglePinned,
+        onFamilyClick = onFamilyClick
     )
-)
+}
 
 @Composable
-fun FamiliesScreen() {
+private fun FamiliesContent(
+    uiState: FamiliesScreenState,
+    onRetryClick: () -> Unit,
+    onPinClick: (Int) -> Unit,
+    onFamilyClick: (Int) -> Unit
+) {
     var query by rememberSaveable { mutableStateOf("") }
     var selectedFilter by rememberSaveable { mutableStateOf(FamilyFilter.ALL) }
 
-    val searchResults = demoFamilies.filter { family ->
+    val families = uiState.allFamilies.mapIndexed { index, family ->
+        family.toUiModel(
+            index = index,
+            isMine = family.id in uiState.myFamilyIds,
+            isPinned = family.id in uiState.pinnedFamilyIds
+        )
+    }
+
+    val searchResults = families.filter { family ->
         query.isBlank() || family.name.contains(query, ignoreCase = true)
     }
     val visibleFamilies = when (selectedFilter) {
@@ -152,79 +167,99 @@ fun FamiliesScreen() {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface)
-                    .statusBarsPadding()
-            ) {
-                Text(
-                    text = stringResource(id = R.string.families),
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 28.sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    ),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            }
+        when {
+            uiState.isLoading && uiState.allFamilies.isEmpty() -> FamiliesLoadingState()
+            uiState.errorMessage != null && uiState.allFamilies.isEmpty() -> FamiliesErrorState(
+                message = uiState.errorMessage,
+                onRetryClick = onRetryClick
+            )
+            else -> {
+                Column(
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surface)
+                            .statusBarsPadding()
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.families),
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 28.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            ),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 10.dp, vertical = 10.dp)
-            ) {
-                AppSearchField(
-                    value = query,
-                    placeholder = stringResource(id = R.string.search_families_hint),
-                    onValueChange = { query = it }
-                )
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            start = 10.dp,
+                            end = 10.dp,
+                            top = 10.dp,
+                            bottom = 88.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(0.dp)
+                    ) {
+                        item {
+                            AppSearchField(
+                                value = query,
+                                placeholder = stringResource(id = R.string.search_families_hint),
+                                onValueChange = { query = it }
+                            )
+                        }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                        item {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                AppFilterChip(
+                                    text = stringResource(id = R.string.filter_all),
+                                    selected = selectedFilter == FamilyFilter.ALL,
+                                    onClick = { selectedFilter = FamilyFilter.ALL }
+                                )
+                                AppFilterChip(
+                                    text = stringResource(id = R.string.filter_my_families),
+                                    selected = selectedFilter == FamilyFilter.MINE,
+                                    onClick = { selectedFilter = FamilyFilter.MINE }
+                                )
+                            }
+                        }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppFilterChip(
-                        text = stringResource(id = R.string.filter_all),
-                        selected = selectedFilter == FamilyFilter.ALL,
-                        onClick = { selectedFilter = FamilyFilter.ALL }
-                    )
-                    AppFilterChip(
-                        text = stringResource(id = R.string.filter_my_families),
-                        selected = selectedFilter == FamilyFilter.MINE,
-                        onClick = { selectedFilter = FamilyFilter.MINE }
-                    )
+                        if (pinnedFamilies.isNotEmpty()) {
+                            item {
+                                Spacer(modifier = Modifier.height(16.dp))
+                                SectionLabel(text = stringResource(id = R.string.pinned))
+                                Spacer(modifier = Modifier.height(8.dp))
+                                FamiliesCard(
+                                    families = pinnedFamilies,
+                                    onPinClick = onPinClick,
+                                    onFamilyClick = onFamilyClick
+                                )
+                            }
+                        }
+
+                        item {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            SectionLabel(text = stringResource(id = R.string.all_families))
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+
+                        item {
+                            when {
+                                allFamilies.isNotEmpty() -> FamiliesCard(
+                                    families = allFamilies,
+                                    onPinClick = onPinClick,
+                                    onFamilyClick = onFamilyClick
+                                )
+                                visibleFamilies.isEmpty() -> EmptyFamiliesState()
+                            }
+                        }
+                    }
                 }
-
-                if (pinnedFamilies.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    SectionLabel(text = stringResource(id = R.string.pinned))
-                    Spacer(modifier = Modifier.height(8.dp))
-                    FamiliesCard(
-                        families = pinnedFamilies,
-                        activePin = true
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-                SectionLabel(text = stringResource(id = R.string.all_families))
-                Spacer(modifier = Modifier.height(8.dp))
-
-                if (allFamilies.isEmpty()) {
-                    EmptyFamiliesState()
-                } else {
-                    FamiliesCard(
-                        families = allFamilies,
-                        activePin = false
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(88.dp))
             }
         }
 
@@ -258,11 +293,12 @@ private fun SectionLabel(text: String) {
 @Composable
 private fun FamiliesCard(
     families: List<FamilyUiModel>,
-    activePin: Boolean
+    onPinClick: (Int) -> Unit,
+    onFamilyClick: (Int) -> Unit
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 0.dp
     ) {
@@ -270,11 +306,12 @@ private fun FamiliesCard(
             families.forEachIndexed { index, family ->
                 FamilyRow(
                     family = family,
-                    pinTint = if (activePin) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                    onPinClick = { onPinClick(family.id) },
+                    onClick = { onFamilyClick(family.id) }
                 )
                 if (index != families.lastIndex) {
                     HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 14.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp),
                         color = if (isSystemInDarkTheme()) SurfaceTintDividerDark else SurfaceTintDividerLight
                     )
                 }
@@ -286,20 +323,24 @@ private fun FamiliesCard(
 @Composable
 private fun FamilyRow(
     family: FamilyUiModel,
-    pinTint: Color
+    onPinClick: () -> Unit,
+    onClick: () -> Unit
 ) {
     val accentColor = familyAccentColor(family.accent)
+    val pinIconRes = if (family.isPinned) R.drawable.ic_pin_angle_fill else R.drawable.ic_pin_angle
+    val pinTint = if (family.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 18.dp),
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 23.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(11.dp))
+                .size(40.dp)
+                .clip(RoundedCornerShape(13.dp))
                 .background(accentColor),
             contentAlignment = Alignment.Center
         ) {
@@ -307,30 +348,37 @@ private fun FamilyRow(
                 painter = painterResource(id = family.iconRes),
                 contentDescription = family.name,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(19.dp)
+                modifier = Modifier.size(24.dp)
             )
         }
 
-        Spacer(modifier = Modifier.width(11.dp))
+        Spacer(modifier = Modifier.width(14.dp))
 
         Text(
             text = family.name,
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 15.sp
+                fontSize = 16.sp
             ),
             modifier = Modifier.weight(1f)
         )
 
-        Icon(
-            painter = painterResource(id = R.drawable.ic_push_pin_24),
-            contentDescription = null,
-            tint = pinTint,
+        Box(
             modifier = Modifier
-                .size(17.dp)
-                .offset(x = (-2).dp, y = (-1).dp)
-        )
+                .size(32.dp)
+                .clickable(onClick = onPinClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(id = pinIconRes),
+                contentDescription = null,
+                tint = pinTint,
+                modifier = Modifier
+                    .size(18.dp)
+                    .offset(x = (-1).dp, y = (-1).dp)
+            )
+        }
     }
 }
 
@@ -347,6 +395,63 @@ private fun EmptyFamiliesState() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp)
         )
+    }
+}
+
+@Composable
+private fun FamiliesLoadingState() {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(
+                text = stringResource(id = R.string.families_loading),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.secondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun FamiliesErrorState(
+    message: String,
+    onRetryClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = stringResource(id = R.string.families_error_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.secondary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(
+                onClick = onRetryClick,
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
+            ) {
+                Text(text = stringResource(id = R.string.retry))
+            }
+        }
     }
 }
 
@@ -387,10 +492,66 @@ private fun PlusIcon(
     }
 }
 
+private fun FamilyListItem.toUiModel(
+    index: Int,
+    isMine: Boolean,
+    isPinned: Boolean
+): FamilyUiModel {
+    return FamilyUiModel(
+        id = id,
+        name = name,
+        iconRes = iconUrl.toFamilyIconRes(fallbackId = id),
+        accent = FamilyAccent.entries[index % FamilyAccent.entries.size],
+        isPinned = isPinned,
+        isMine = isMine
+    )
+}
+
+@DrawableRes
+private fun String.toFamilyIconRes(fallbackId: Int): Int {
+    return when (substringAfterLast('/').lowercase(Locale.ENGLISH)) {
+        "family_icon_1.png" -> R.drawable.family_icon_1
+        "family_icon_2.png" -> R.drawable.family_icon_2
+        "family_icon_3.png" -> R.drawable.family_icon_3
+        "family_icon_4.png" -> R.drawable.family_icon_4
+        "family_icon_5.png" -> R.drawable.family_icon_5
+        "family_icon_6.png" -> R.drawable.family_icon_6
+        else -> fallbackFamilyIconRes(fallbackId)
+    }
+}
+
+@DrawableRes
+private fun fallbackFamilyIconRes(fallbackId: Int): Int {
+    return when ((fallbackId % 6).let { if (it == 0) 6 else it }) {
+        1 -> R.drawable.family_icon_1
+        2 -> R.drawable.family_icon_2
+        3 -> R.drawable.family_icon_3
+        4 -> R.drawable.family_icon_4
+        5 -> R.drawable.family_icon_5
+        else -> R.drawable.family_icon_6
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun FamiliesScreenPreview() {
     Nimons360Theme {
-        FamiliesScreen()
+        FamiliesContent(
+            uiState = FamiliesScreenState(
+                isLoading = false,
+                allFamilies = listOf(
+                    FamilyListItem(1, "Maulana Family", "https://mad.labpro.hmif.dev/assets/family_icon_1.png"),
+                    FamilyListItem(2, "Study Group", "https://mad.labpro.hmif.dev/assets/family_icon_2.png"),
+                    FamilyListItem(3, "Camping Trip", "https://mad.labpro.hmif.dev/assets/family_icon_3.png"),
+                    FamilyListItem(4, "Neighborhood Watch", "https://mad.labpro.hmif.dev/assets/family_icon_4.png"),
+                    FamilyListItem(5, "ITB 2022 Batch", "https://mad.labpro.hmif.dev/assets/family_icon_5.png")
+                ),
+                myFamilyIds = setOf(1, 2, 3, 5),
+                pinnedFamilyIds = setOf(1, 2)
+            ),
+            onRetryClick = {},
+            onPinClick = {},
+            onFamilyClick = {}
+        )
     }
 }
