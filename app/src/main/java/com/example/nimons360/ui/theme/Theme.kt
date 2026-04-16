@@ -20,7 +20,11 @@ private val DarkColorScheme = darkColorScheme(
     background = AppBackgroundDark,
     onBackground = TextPrimaryDark,
     surface = SurfaceDark,
-    onSurface = TextPrimaryDark
+    onSurface = TextPrimaryDark,
+    surfaceVariant = SurfaceVariantDark,
+    onSurfaceVariant = TextMutedDark,
+    outline = OutlineDark,
+    outlineVariant = OutlineVariantDark
 )
 
 private val LightColorScheme = lightColorScheme(
@@ -33,7 +37,11 @@ private val LightColorScheme = lightColorScheme(
     background = AppBackground,
     onBackground = TextPrimary,
     surface = SurfaceWhite,
-    onSurface = TextPrimary
+    onSurface = TextPrimary,
+    surfaceVariant = SurfaceVariantLight,
+    onSurfaceVariant = TextMutedLight,
+    outline = OutlineLight,
+    outlineVariant = OutlineVariantLight
 )
 
 @Composable
