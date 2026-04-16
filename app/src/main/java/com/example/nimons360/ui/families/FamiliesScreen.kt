@@ -35,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -262,7 +261,7 @@ private fun FamiliesCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
         shadowElevation = 0.dp
     ) {
@@ -270,11 +269,12 @@ private fun FamiliesCard(
             families.forEachIndexed { index, family ->
                 FamilyRow(
                     family = family,
+                    activePin = activePin,
                     pinTint = if (activePin) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                 )
                 if (index != families.lastIndex) {
                     HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 14.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp),
                         color = if (isSystemInDarkTheme()) SurfaceTintDividerDark else SurfaceTintDividerLight
                     )
                 }
@@ -286,20 +286,22 @@ private fun FamiliesCard(
 @Composable
 private fun FamilyRow(
     family: FamilyUiModel,
+    activePin: Boolean,
     pinTint: Color
 ) {
     val accentColor = familyAccentColor(family.accent)
+    val pinIconRes = if (activePin) R.drawable.ic_pin_angle_fill else R.drawable.ic_pin_angle
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 18.dp),
+            .padding(horizontal = 16.dp, vertical = 23.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(11.dp))
+                .size(40.dp)
+                .clip(RoundedCornerShape(13.dp))
                 .background(accentColor),
             contentAlignment = Alignment.Center
         ) {
@@ -307,29 +309,29 @@ private fun FamilyRow(
                 painter = painterResource(id = family.iconRes),
                 contentDescription = family.name,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(19.dp)
+                modifier = Modifier.size(24.dp)
             )
         }
 
-        Spacer(modifier = Modifier.width(11.dp))
+        Spacer(modifier = Modifier.width(14.dp))
 
         Text(
             text = family.name,
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 15.sp
+                fontSize = 16.sp
             ),
             modifier = Modifier.weight(1f)
         )
 
         Icon(
-            painter = painterResource(id = R.drawable.ic_push_pin_24),
+            painter = painterResource(id = pinIconRes),
             contentDescription = null,
             tint = pinTint,
             modifier = Modifier
-                .size(17.dp)
-                .offset(x = (-2).dp, y = (-1).dp)
+                .size(18.dp)
+                .offset(x = (-1).dp, y = (-1).dp)
         )
     }
 }
