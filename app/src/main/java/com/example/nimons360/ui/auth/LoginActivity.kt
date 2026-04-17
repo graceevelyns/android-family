@@ -48,6 +48,7 @@ class LoginActivity: AppCompatActivity() {
     private lateinit var progressBar: ProgressBar
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_Nimons360)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_login)
 

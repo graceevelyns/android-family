@@ -28,7 +28,10 @@ data class FamilyDetailUiModel(
     val members: List<FamilyDetailMemberUiModel>
 )
 
-internal fun FamilyDetail.toUiModel(): FamilyDetailUiModel {
+internal fun FamilyDetail.toUiModel(
+    currentUserEmail: String? = null,
+    currentUserFullName: String? = null
+): FamilyDetailUiModel {
     return FamilyDetailUiModel(
         id = id,
         name = name,
@@ -40,7 +43,11 @@ internal fun FamilyDetail.toUiModel(): FamilyDetailUiModel {
             FamilyDetailMemberUiModel(
                 name = member.fullName,
                 email = member.email,
-                accentColor = accentColorForIndex(index)
+                accentColor = accentColorForIndex(index),
+                isCurrentUser = member.matchesCurrentUser(
+                    currentUserEmail = currentUserEmail,
+                    currentUserFullName = currentUserFullName
+                )
             )
         }
     )
@@ -162,4 +169,16 @@ private fun accentColorForIndex(index: Int): Color {
         3 -> FamilyAccentGold
         else -> FamilyAccentLavender
     }
+}
+
+private fun com.example.nimons360.data.model.FamilyDetailMember.matchesCurrentUser(
+    currentUserEmail: String?,
+    currentUserFullName: String?
+): Boolean {
+    if (!currentUserEmail.isNullOrBlank() && email.equals(currentUserEmail, ignoreCase = true)) {
+        return true
+    }
+
+    return !currentUserFullName.isNullOrBlank() &&
+        fullName.trim().equals(currentUserFullName.trim(), ignoreCase = true)
 }

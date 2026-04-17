@@ -2,11 +2,13 @@ package com.example.nimons360.viewmodel
 
 import android.content.Context
 import com.example.nimons360.R
+import com.example.nimons360.data.repository.IProfileRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nimons360.data.repository.FamilyActionResult
 import com.example.nimons360.data.repository.FamilyDetailResult
 import com.example.nimons360.data.repository.IFamilyDetailRepository
+import com.example.nimons360.data.repository.ProfileResult
 import com.example.nimons360.ui.families.FamilyDetailUiModel
 import com.example.nimons360.ui.families.toUiModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -30,6 +32,7 @@ data class FamilyDetailScreenState(
 @HiltViewModel
 class FamilyDetailViewModel @Inject constructor(
     private val repository: IFamilyDetailRepository,
+    private val profileRepository: IProfileRepository,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -55,10 +58,14 @@ class FamilyDetailViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = repository.getFamilyDetail(familyId)) {
                 is FamilyDetailResult.Success -> {
+                    val currentUser = resolveCurrentUserIdentity()
                     _uiState.value = FamilyDetailScreenState(
                         isLoading = false,
                         isActionLoading = false,
-                        family = result.family.toUiModel()
+                        family = result.family.toUiModel(
+                            currentUserEmail = currentUser?.email,
+                            currentUserFullName = currentUser?.fullName
+                        )
                     )
                 }
                 is FamilyDetailResult.Error -> {
@@ -116,4 +123,19 @@ class FamilyDetailViewModel @Inject constructor(
             }
         }
     }
+
+    private suspend fun resolveCurrentUserIdentity(): CurrentUserIdentity? {
+        return when (val profileResult = profileRepository.getProfile()) {
+            is ProfileResult.Success -> CurrentUserIdentity(
+                email = profileResult.profile.email,
+                fullName = profileResult.profile.fullName
+            )
+            is ProfileResult.Error -> null
+        }
+    }
 }
+
+private data class CurrentUserIdentity(
+    val email: String,
+    val fullName: String
+)
