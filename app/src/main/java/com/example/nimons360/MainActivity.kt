@@ -141,6 +141,11 @@ private fun MainScreen(fragmentManager: FragmentManager) {
                         navController.navigate(MainRoutes.PROFILE) {
                             launchSingleTop = true
                         }
+                    },
+                    onFamilyClick = { familyId ->
+                        navController.navigate(MainRoutes.familyDetail(familyId)) {
+                            launchSingleTop = true
+                        }
                     }
                 )
             }
