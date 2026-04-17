@@ -6,6 +6,8 @@ import com.example.nimons360.data.repository.FamiliesRepository
 import com.example.nimons360.data.repository.IAuthRepository
 import com.example.nimons360.data.repository.IFamilyDetailRepository
 import com.example.nimons360.data.repository.IFamiliesRepository
+import com.example.nimons360.data.repository.IProfileRepository
+import com.example.nimons360.data.repository.ProfileRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -27,4 +29,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindFamilyDetailRepository(impl: FamilyDetailRepository): IFamilyDetailRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindProfileRepository(impl: ProfileRepository): IProfileRepository
 }

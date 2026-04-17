@@ -2,9 +2,10 @@ package com.example.nimons360.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.nimons360.data.api.ApiService
 import com.example.nimons360.data.api.dto.ProfileResponse
-import com.example.nimons360.data.api.dto.UpdateProfileRequest
+import com.example.nimons360.data.repository.IProfileRepository
+import com.example.nimons360.data.repository.ProfileResult
+import com.example.nimons360.data.repository.UpdateProfileResult
 import com.example.nimons360.data.storage.DataStoreManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,7 +30,7 @@ sealed class UpdateProfileState {
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
-    private val apiService: ApiService,
+    private val profileRepository: IProfileRepository,
     private val dataStoreManager: DataStoreManager
 ) : ViewModel() {
 
@@ -42,19 +43,13 @@ class ProfileViewModel @Inject constructor(
     fun getProfile() {
         _profileState.value = ProfileState.Loading
         viewModelScope.launch {
-            try {
-                val response = apiService.getProfile()
-                if (response.isSuccessful) {
-                    response.body()?.data?.let {
-                        _profileState.value = ProfileState.Success(it)
-                    } ?: run {
-                        _profileState.value = ProfileState.Error("Empty response")
-                    }
-                } else {
-                    _profileState.value = ProfileState.Error("Failed to fetch profile: ${response.message()}")
+            when (val result = profileRepository.getProfile()) {
+                is ProfileResult.Success -> {
+                    _profileState.value = ProfileState.Success(result.profile)
                 }
-            } catch (e: Exception) {
-                _profileState.value = ProfileState.Error(e.localizedMessage ?: "Unknown error")
+                is ProfileResult.Error -> {
+                    _profileState.value = ProfileState.Error(result.message)
+                }
             }
         }
     }
@@ -67,17 +62,14 @@ class ProfileViewModel @Inject constructor(
 
         _updateState.value = UpdateProfileState.Loading
         viewModelScope.launch {
-            try {
-                val request = UpdateProfileRequest(fullName = fullName)
-                val response = apiService.updateProfile(request)
-                if (response.isSuccessful) {
+            when (val result = profileRepository.updateProfile(fullName)) {
+                is UpdateProfileResult.Success -> {
                     _updateState.value = UpdateProfileState.Success
                     getProfile()
-                } else {
-                    _updateState.value = UpdateProfileState.Error("Update failed: ${response.message()}")
                 }
-            } catch (e: Exception) {
-                _updateState.value = UpdateProfileState.Error(e.localizedMessage ?: "Unknown error")
+                is UpdateProfileResult.Error -> {
+                    _updateState.value = UpdateProfileState.Error(result.message)
+                }
             }
         }
     }
