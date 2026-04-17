@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nimons360.R
 import com.example.nimons360.ui.components.InitialAvatar
+import com.example.nimons360.ui.components.avatarColor
 import com.example.nimons360.ui.families.FamilyDetailMemberUiModel
 import com.example.nimons360.ui.theme.FamilyAccentCoral
 import com.example.nimons360.ui.theme.FamilyAccentCoralDark
@@ -155,13 +156,23 @@ private fun LockedMemberRow(index: Int) {
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        InitialAvatar(
-            name = placeholderNames[index % placeholderNames.size],
-            index = index,
-            sizeDp = 38,
-            textSize = 18.sp,
-            modifier = Modifier.blur(5.dp)
-        )
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(avatarColor(index)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = placeholderNames[index % placeholderNames.size],
+                color = Color.White,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                ),
+                modifier = Modifier.blur(5.dp)
+            )
+        }
 
         Spacer(modifier = Modifier.width(12.dp))
 
