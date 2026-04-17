@@ -52,4 +52,16 @@
     <string name="save">Save</string>
     <string name="display_name">Display Name</string>
     <string name="this_name_is_visible_to_your_family_members">This name is visible to your family members</string>
+    <string name="my_families">MY FAMILIES</string>
+    <string name="discover_families">DISCOVER FAMILIES</string>
+    <string name="members_count">%1$d members</string>
+    <string name="join">Join</string>
+    <string name="add_family">Add Family</string>
+    <string name="new_family">New Family</string>
+    <string name="create">Create</string>
+    <string name="selected_family_icon">Selected family icon</string>
+    <string name="family_name">FAMILY NAME</string>
+    <string name="weekend_gang">Weekend Gang</string>
+    <string name="create_family_info">After creating the family, an auto-generated family code will be produced. Members will need to enter this code to join.</string>
+    <string name="choose_an_icon">CHOOSE AN ICON</string>
 </resources>
