@@ -1,12 +1,37 @@
 package com.example.nimons360.ui.home
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -14,72 +39,421 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nimons360.R
-import com.example.nimons360.ui.theme.Nimons360Theme
+import com.example.nimons360.data.api.dto.DiscoverFamilyResponse
+import com.example.nimons360.data.api.dto.MyFamilyResponse
+import com.example.nimons360.ui.theme.*
+import com.example.nimons360.viewmodel.HomeState
+import com.example.nimons360.viewmodel.HomeViewModel
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    onProfileClick: () -> Unit = {}
+    onProfileClick: () -> Unit = {},
+    onFamilyClick: (Int) -> Unit = {},
+    onAddFamilyClick: () -> Unit = {},
+    viewModel: HomeViewModel = hiltViewModel()
 ) {
+    val myFamiliesState by viewModel.myFamiliesState.collectAsState()
+    val discoverFamiliesState by viewModel.discoverFamiliesState.collectAsState()
+    val profileState by viewModel.profileState.collectAsState()
+
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color(0xFFF6F5F8),
         topBar = {
             TopAppBar(
-                title = { Text(text = stringResource(id = R.string.app_name)) },
+                title = {
+                    Text(
+                        text = stringResource(id = R.string.app_name),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 22.sp,
+                        modifier = Modifier.padding(start = 4.dp)
+                    )
+                },
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 actions = {
                     IconButton(
                         onClick = onProfileClick,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .padding(2.dp)
+                        modifier = Modifier.padding(end = 16.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .clip(CircleShape),
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF1967D2)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_profile_24),
-                                contentDescription = stringResource(id = R.string.open_profile),
-                                tint = MaterialTheme.colorScheme.primary
+                            val initial = when (val state = profileState) {
+                                is HomeState.Success -> state.data.fullName.firstOrNull()?.toString()?.uppercase() ?: ""
+                                else -> ""
+                            }
+                            Text(
+                                text = initial,
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 16.sp
                             )
                         }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    actionIconContentColor = Color.Unspecified
+                    containerColor = Color(0xFFFFFBFE),
+                    titleContentColor = Color.Black
                 )
             )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = onAddFamilyClick,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.primary,
+                shape = RoundedCornerShape(15.dp),
+                modifier = Modifier
+                    .padding(bottom = 0.dp, end = 0.dp)
+                    .size(56.dp)
+            ) {
+                PlusIcon(modifier = Modifier.size(24.dp))
+            }
         }
     ) { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
-            contentAlignment = Alignment.Center
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
         ) {
-            Text(text = stringResource(id = R.string.home_placeholder))
+            HorizontalDivider(color = Color(0xFFE0E0E0), thickness = 0.5.dp)
+            Spacer(modifier = Modifier.height(24.dp))
+            HomeSectionLabel(text = stringResource(id = R.string.my_families))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            when (val state = myFamiliesState) {
+                is HomeState.Loading -> HomeLoadingState()
+                is HomeState.Success -> MyFamiliesList(
+                    families = state.data,
+                    onFamilyClick = onFamilyClick
+                )
+                is HomeState.Error -> HomeErrorState(message = state.message)
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+            HomeSectionLabel(text = stringResource(id = R.string.discover_families))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            when (val state = discoverFamiliesState) {
+                is HomeState.Loading -> HomeLoadingState()
+                is HomeState.Success -> DiscoverFamiliesList(
+                    families = state.data,
+                    onFamilyClick = onFamilyClick
+                )
+                is HomeState.Error -> HomeErrorState(message = state.message)
+            }
+
+            Spacer(modifier = Modifier.height(100.dp))
         }
     }
 }
 
-@Preview(showBackground = true)
 @Composable
-private fun HomeScreenPreview() {
-    Nimons360Theme {
-        HomeScreen(onProfileClick = {})
+private fun HomeSectionLabel(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier.padding(horizontal = 24.dp),
+        style = MaterialTheme.typography.labelLarge,
+        color = Color(0xFF49454F),
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 1.sp
+    )
+}
+
+@Composable
+private fun MyFamiliesList(
+    families: List<MyFamilyResponse>,
+    onFamilyClick: (Int) -> Unit
+) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        families.forEachIndexed { index, family ->
+            item {
+                MyFamilyCard(
+                    family = family,
+                    index = index,
+                    onClick = { onFamilyClick(family.id) }
+                )
+            }
+        }
     }
 }
 
+@Composable
+private fun MyFamilyCard(
+    family: MyFamilyResponse,
+    index: Int,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .width(170.dp)
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFBFE)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(getFamilyAccentColor(index)),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = family.iconUrl.toFamilyIconRes(family.id)),
+                    contentDescription = null,
+                    modifier = Modifier.size(32.dp),
+                    contentScale = ContentScale.Fit
+                )
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = family.name,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
+                maxLines = 1,
+                color = Color.Black
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(id = R.string.members_count, family.members.size),
+                fontSize = 15.sp,
+                color = Color(0xFF49454F)
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            MemberAvatars(members = family.members.map { it.fullName })
+        }
+    }
+}
+
+@Composable
+private fun DiscoverFamiliesList(
+    families: List<DiscoverFamilyResponse>,
+    onFamilyClick: (Int) -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFBFE)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column {
+            families.take(5).forEachIndexed { index, family ->
+                DiscoverFamilyItem(
+                    family = family,
+                    index = index,
+                    onClick = { onFamilyClick(family.id) }
+                )
+                if (index < families.size - 1 && index < 4) {
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = Color(0xFFF0F0F0))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiscoverFamilyItem(
+    family: DiscoverFamilyResponse,
+    index: Int,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(getFamilyAccentColor(index)),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(id = family.iconUrl.toFamilyIconRes(family.id)),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                contentScale = ContentScale.Fit
+            )
+        }
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = family.name,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = Color.Black
+            )
+        }
+
+        MemberAvatars(members = family.members.map { it.fullName }, maxVisible = 3)
+
+        Spacer(modifier = Modifier.width(16.dp))
+
+        Button(
+            onClick = onClick,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFFE8F0FE),
+                contentColor = Color(0xFF1967D2)
+            ),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.height(36.dp)
+        ) {
+            Text(text = stringResource(id = R.string.join), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun HomeLoadingState() {
+    Box(modifier = Modifier.fillMaxWidth().height(150.dp), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(color = Color(0xFF1967D2))
+    }
+}
+
+@Composable
+private fun HomeErrorState(message: String) {
+    Text(text = message, modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
+}
+
+@Composable
+fun MemberAvatars(members: List<String>, maxVisible: Int = 3) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val visibleMembers = members.take(maxVisible)
+        visibleMembers.forEachIndexed { index, name ->
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(getAvatarColor(index)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = name.firstOrNull()?.toString()?.uppercase() ?: "",
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            if (index < visibleMembers.size - 1 || (members.size > maxVisible)) {
+                Spacer(modifier = Modifier.width((-8).dp))
+            }
+        }
+        if (members.size > maxVisible) {
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFE0E0E0)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "+${members.size - maxVisible}",
+                    fontSize = 11.sp,
+                    color = Color(0xFF49454F),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlusIcon(modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.primary) {
+    Canvas(modifier = modifier) {
+        val strokeWidth = size.minDimension * 0.12f
+        drawLine(color = tint, start = Offset(size.width / 2f, size.height * 0.22f), end = Offset(size.width / 2f, size.height * 0.78f), strokeWidth = strokeWidth, cap = StrokeCap.Round)
+        drawLine(color = tint, start = Offset(size.width * 0.22f, size.height / 2f), end = Offset(size.width * 0.78f, size.height / 2f), strokeWidth = strokeWidth, cap = StrokeCap.Round)
+    }
+}
+
+private fun getAvatarColor(index: Int): Color {
+    val colors = listOf(Color(0xFF1967D2), Color(0xFFD93025), Color(0xFF1E8E3E), Color(0xFFF9AB00), Color(0xFF9334E6))
+    return colors[index % colors.size]
+}
+
+@Composable
+private fun getFamilyAccentColor(index: Int): Color {
+    val darkTheme = isSystemInDarkTheme()
+    val accents = if (darkTheme) {
+        listOf(
+            FamilyAccentCoralDark,
+            FamilyAccentSkyDark,
+            FamilyAccentMintDark,
+            FamilyAccentGoldDark,
+            FamilyAccentLavenderDark,
+            FamilyAccentTealDark
+        )
+    } else {
+        listOf(
+            FamilyAccentCoral,
+            FamilyAccentSky,
+            FamilyAccentMint,
+            FamilyAccentGold,
+            FamilyAccentLavender,
+            FamilyAccentTeal
+        )
+    }
+    return accents[index % accents.size]
+}
+
+@DrawableRes
+private fun String.toFamilyIconRes(fallbackId: Int): Int {
+    return when (substringAfterLast('/').lowercase(Locale.ENGLISH)) {
+        "family_icon_1.png" -> R.drawable.family_icon_1
+        "family_icon_2.png" -> R.drawable.family_icon_2
+        "family_icon_3.png" -> R.drawable.family_icon_3
+        "family_icon_4.png" -> R.drawable.family_icon_4
+        "family_icon_5.png" -> R.drawable.family_icon_5
+        "family_icon_6.png" -> R.drawable.family_icon_6
+        "family_icon_7.png" -> R.drawable.family_icon_7
+        "family_icon_8.png" -> R.drawable.family_icon_8
+        else -> fallbackFamilyIconRes(fallbackId)
+    }
+}
+
+@DrawableRes
+private fun fallbackFamilyIconRes(fallbackId: Int): Int {
+    return when ((fallbackId % 6).let { if (it == 0) 6 else it }) {
+        1 -> R.drawable.family_icon_1
+        2 -> R.drawable.family_icon_2
+        3 -> R.drawable.family_icon_3
+        4 -> R.drawable.family_icon_4
+        5 -> R.drawable.family_icon_5
+        else -> R.drawable.family_icon_6
+    }
+}

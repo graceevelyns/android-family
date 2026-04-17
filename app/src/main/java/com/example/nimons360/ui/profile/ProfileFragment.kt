@@ -5,17 +5,29 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import com.example.nimons360.data.storage.DataStoreManager
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.nimons360.databinding.BottomSheetEditNameBinding
 import com.example.nimons360.databinding.FragmentProfileBinding
 import com.example.nimons360.ui.auth.LoginActivity
+import com.example.nimons360.viewmodel.ProfileState
+import com.example.nimons360.viewmodel.ProfileViewModel
+import com.example.nimons360.viewmodel.UpdateProfileState
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
+@AndroidEntryPoint
 class ProfileFragment : Fragment() {
 
     private var _binding: FragmentProfileBinding? = null
     private val binding get() = _binding!!
+
+    private val viewModel: ProfileViewModel by viewModels()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -23,22 +35,103 @@ class ProfileFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View {
         _binding = FragmentProfileBinding.inflate(inflater, container, false)
+        return binding.root
+    }
 
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        setupObservers()
+        setupListeners()
+
+        viewModel.getProfile()
+    }
+
+    private fun setupObservers() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.profileState.collect { state ->
+                    when (state) {
+                        is ProfileState.Loading -> {
+                            binding.progressBar.visibility = View.VISIBLE
+                        }
+                        is ProfileState.Success -> {
+                            binding.progressBar.visibility = View.GONE
+                            val profile = state.profile
+                            binding.tvFullName.text = profile.fullName
+                            binding.tvEmail.text = profile.email
+                            binding.tvAvatar.text = profile.fullName.take(1).uppercase()
+                        }
+                        is ProfileState.Error -> {
+                            binding.progressBar.visibility = View.GONE
+                            Toast.makeText(requireContext(), state.message, Toast.LENGTH_SHORT).show()
+                        }
+                        else -> {}
+                    }
+                }
+            }
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.updateState.collect { state ->
+                    when (state) {
+                        is UpdateProfileState.Loading -> {
+                        }
+                        is UpdateProfileState.Success -> {
+                            Toast.makeText(requireContext(), "Profile updated", Toast.LENGTH_SHORT).show()
+                            viewModel.resetUpdateState()
+                        }
+                        is UpdateProfileState.Error -> {
+                            Toast.makeText(requireContext(), state.message, Toast.LENGTH_SHORT).show()
+                        }
+                        else -> {}
+                    }
+                }
+            }
+        }
+    }
+
+    private fun setupListeners() {
         binding.tvBack.setOnClickListener {
             requireActivity().onBackPressedDispatcher.onBackPressed()
         }
 
         binding.btnSignOut.setOnClickListener {
-            viewLifecycleOwner.lifecycleScope.launch {
-                DataStoreManager(requireContext()).clearToken()
-                val intent = Intent(requireContext(), LoginActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                }
-                startActivity(intent)
+            viewModel.signOut()
+            val intent = Intent(requireContext(), LoginActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+            startActivity(intent)
+        }
+
+        binding.btnEditProfileAction.setOnClickListener {
+            showEditNameBottomSheet()
+        }
+    }
+
+    private fun showEditNameBottomSheet() {
+        val bottomSheetDialog = BottomSheetDialog(requireContext())
+        val bottomSheetBinding = BottomSheetEditNameBinding.inflate(layoutInflater)
+        bottomSheetDialog.setContentView(bottomSheetBinding.root)
+
+        bottomSheetBinding.etFullName.setText(binding.tvFullName.text)
+
+        bottomSheetBinding.btnSave.setOnClickListener {
+            val newName = bottomSheetBinding.etFullName.text.toString()
+            if (newName.isNotBlank()) {
+                viewModel.updateProfile(newName)
+                bottomSheetDialog.dismiss()
+            } else {
+                bottomSheetBinding.tilFullName.error = "Name cannot be empty"
             }
         }
 
-        return binding.root
+        bottomSheetBinding.btnCancel.setOnClickListener {
+            bottomSheetDialog.dismiss()
+        }
+
+        bottomSheetDialog.show()
     }
 
     override fun onDestroyView() {
@@ -46,4 +139,3 @@ class ProfileFragment : Fragment() {
         _binding = null
     }
 }
-

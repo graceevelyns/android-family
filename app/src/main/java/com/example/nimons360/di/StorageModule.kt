@@ -1,7 +1,9 @@
 package com.example.nimons360.di
 
 import android.content.Context
-import androidx.room.RoomDatabase
+import androidx.room.Room
+import com.example.nimons360.data.local.AppDatabase
+import com.example.nimons360.data.local.PinnedFamilyDao
 import com.example.nimons360.data.storage.DataStoreManager
 import dagger.Module
 import dagger.Provides
@@ -22,9 +24,17 @@ object StorageModule {
 
     @Provides
     @Singleton
-    fun provideRoomDatabase(): RoomDatabase {
-        // TODO: Build and return Room database instance.
-        TODO("Provide RoomDatabase instance")
+    fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase {
+        return Room.databaseBuilder(
+            context,
+            AppDatabase::class.java,
+            "nimons360.db"
+        ).build()
+    }
+
+    @Provides
+    @Singleton
+    fun providePinnedFamilyDao(appDatabase: AppDatabase): PinnedFamilyDao {
+        return appDatabase.pinnedFamilyDao()
     }
 }
-
