@@ -1,17 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent" android:background="@color/screen_background"
-    android:padding="24dp">
+    android:layout_height="match_parent"
+    android:clipToPadding="false">
 
-    <TextView
+    <org.maplibre.android.maps.MapView
+        android:id="@+id/mapView"
+        android:layout_height="match_parent"
+        android:layout_width="match_parent" />
+
+    <FrameLayout
+        android:id="@+id/bottomSheetContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:paddingBottom="12dp"
+        android:clipToPadding="false"
+        app:behavior_hideable="true"
+        app:behavior_peekHeight="0dp"
+        app:behavior_skipCollapsed="true"
+        app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
+
+        <include
+            android:id="@+id/persistentBottomSheet"
+            layout="@layout/bottom_sheet_map_info"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </FrameLayout>
+
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabMyLocation"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:text="@string/map_placeholder"
-        android:textColor="@color/text_primary"
-        android:textSize="24sp"
-        android:textStyle="bold" />
+        android:layout_margin="16dp"
+        android:src="@drawable/ic_map_pin_24"
+        android:contentDescription="@string/find_my_location"
 
-</FrameLayout>
+        app:layout_anchor="@id/bottomSheetContainer"
+        app:layout_anchorGravity="top|end"/>
 
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

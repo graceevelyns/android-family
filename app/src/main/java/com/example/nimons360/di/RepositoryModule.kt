@@ -1,6 +1,12 @@
 package com.example.nimons360.di
 
 import com.example.nimons360.data.repository.AuthRepository
+import com.example.nimons360.data.repository.CompassRepository
+import com.example.nimons360.data.repository.DeviceStatusRepository
+import com.example.nimons360.data.repository.ICompassRepository
+import com.example.nimons360.data.repository.IDeviceStatusRepository
+import com.example.nimons360.data.repository.ILocationRepository
+import com.example.nimons360.data.repository.LocationRepository
 import com.example.nimons360.data.repository.FamilyDetailRepository
 import com.example.nimons360.data.repository.FamiliesRepository
 import com.example.nimons360.data.repository.IAuthRepository
@@ -22,6 +28,18 @@ abstract class RepositoryModule {
     @Singleton
     abstract fun bindAuthRepository(impl: AuthRepository): IAuthRepository
 
+    @Binds
+    @Singleton
+    abstract fun bindLocationRepository(impl: LocationRepository): ILocationRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCompassRepository(impl: CompassRepository): ICompassRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindDeviceStatusRepository(impl: DeviceStatusRepository): IDeviceStatusRepository
+  
     @Binds
     @Singleton
     abstract fun bindFamiliesRepository(impl: FamiliesRepository): IFamiliesRepository
