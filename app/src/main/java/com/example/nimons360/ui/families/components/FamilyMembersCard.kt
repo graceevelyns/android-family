@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nimons360.R
+import com.example.nimons360.ui.components.InitialAvatar
 import com.example.nimons360.ui.families.FamilyDetailMemberUiModel
 import com.example.nimons360.ui.theme.FamilyAccentCoral
 import com.example.nimons360.ui.theme.FamilyAccentCoralDark
@@ -83,16 +85,13 @@ private fun MemberRow(member: FamilyDetailMemberUiModel) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(member.accentColor),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = member.name.firstOrNull()?.uppercase() ?: "",
-                color = Color.White,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            InitialAvatar(
+                name = member.name,
+                index = member.avatarIndex,
+                sizeDp = 40,
+                textSize = 20.sp
             )
         }
 
@@ -148,11 +147,7 @@ internal fun LockedMembersCard(memberCount: Int) {
 
 @Composable
 private fun LockedMemberRow(index: Int) {
-    val avatarColors = if (isSystemInDarkTheme()) {
-        listOf(FamilyAccentSkyDark, FamilyAccentCoralDark, FamilyAccentMintDark, FamilyAccentGoldDark)
-    } else {
-        listOf(FamilyAccentSky, FamilyAccentCoral, FamilyAccentMint, FamilyAccentGold)
-    }
+    val placeholderNames = listOf("L", "R", "A", "B", "N")
 
     Row(
         modifier = Modifier
@@ -160,20 +155,13 @@ private fun LockedMemberRow(index: Int) {
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(avatarColors[index % avatarColors.size]),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.32f))
-            )
-        }
+        InitialAvatar(
+            name = placeholderNames[index % placeholderNames.size],
+            index = index,
+            sizeDp = 38,
+            textSize = 18.sp,
+            modifier = Modifier.blur(5.dp)
+        )
 
         Spacer(modifier = Modifier.width(12.dp))
 

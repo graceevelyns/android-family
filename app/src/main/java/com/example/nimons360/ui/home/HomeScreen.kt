@@ -57,6 +57,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nimons360.R
 import com.example.nimons360.data.api.dto.DiscoverFamilyResponse
 import com.example.nimons360.data.api.dto.MyFamilyResponse
+import com.example.nimons360.ui.components.InitialAvatar
 import com.example.nimons360.ui.theme.*
 import com.example.nimons360.viewmodel.HomeState
 import com.example.nimons360.viewmodel.HomeViewModel
@@ -355,20 +356,12 @@ fun MemberAvatars(members: List<String>, maxVisible: Int = 3) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         val visibleMembers = members.take(maxVisible)
         visibleMembers.forEachIndexed { index, name ->
-            Box(
-                modifier = Modifier
-                    .size(26.dp)
-                    .clip(CircleShape)
-                    .background(getAvatarColor(index)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = name.firstOrNull()?.toString()?.uppercase() ?: "",
-                    color = Color.White,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            InitialAvatar(
+                name = name,
+                index = index,
+                sizeDp = 26,
+                textSize = 11.sp
+            )
             if (index < visibleMembers.size - 1 || (members.size > maxVisible)) {
                 Spacer(modifier = Modifier.width((-8).dp))
             }
@@ -399,11 +392,6 @@ private fun PlusIcon(modifier: Modifier = Modifier, tint: Color = MaterialTheme.
         drawLine(color = tint, start = Offset(size.width / 2f, size.height * 0.22f), end = Offset(size.width / 2f, size.height * 0.78f), strokeWidth = strokeWidth, cap = StrokeCap.Round)
         drawLine(color = tint, start = Offset(size.width * 0.22f, size.height / 2f), end = Offset(size.width * 0.78f, size.height / 2f), strokeWidth = strokeWidth, cap = StrokeCap.Round)
     }
-}
-
-private fun getAvatarColor(index: Int): Color {
-    val colors = listOf(Color(0xFF1967D2), Color(0xFFD93025), Color(0xFF1E8E3E), Color(0xFFF9AB00), Color(0xFF9334E6))
-    return colors[index % colors.size]
 }
 
 @Composable
