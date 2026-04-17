@@ -18,6 +18,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.example.nimons360.R
 import com.example.nimons360.databinding.FragmentMapBinding
 import com.example.nimons360.viewmodel.MapViewModel
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
@@ -70,6 +71,9 @@ class MapFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         observeViewModel()
+
+        val (bottomSheetView, behavior) = setupBottomSheet()
+
         binding.mapView.onCreate(savedInstanceState)
 
         binding.mapView.getMapAsync { map ->
@@ -79,6 +83,25 @@ class MapFragment : Fragment() {
                 setupCustomMarker(style)
                 moveCameraToInitialLocation()
                 checkPermissions()
+                map.addOnMapClickListener { pointLatLng ->
+                    val screenPoint = map.projection.toScreenLocation(pointLatLng)
+
+                    val features = map.queryRenderedFeatures(
+                        screenPoint,
+                        ICON_LAYER_ID,
+                        BG_LAYER_ID
+                    )
+
+                    if (features.isNotEmpty()) {
+                        bottomSheetView.visibility = View.VISIBLE
+                        bottomSheetView.post {
+                            behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                        }
+                        return@addOnMapClickListener true
+                    }
+
+                    return@addOnMapClickListener false
+                }
             }
         }
 
@@ -91,6 +114,38 @@ class MapFragment : Fragment() {
                 Toast.makeText(requireContext(), "Lokasi belum tersedia", Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    private fun setupBottomSheet(): Pair<View, BottomSheetBehavior<*>> {
+        val bottomSheetView = binding.bottomSheetContainer
+        val behavior = BottomSheetBehavior.from(bottomSheetView)
+
+        behavior.isHideable = true
+        behavior.skipCollapsed = true
+        behavior.state = BottomSheetBehavior.STATE_HIDDEN
+
+        bottomSheetView.visibility = View.INVISIBLE
+
+        behavior.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
+            override fun onStateChanged(bottomSheet: View, newState: Int) {
+                when (newState) {
+                    BottomSheetBehavior.STATE_HIDDEN -> {
+                        bottomSheet.visibility = View.INVISIBLE
+                    }
+                    BottomSheetBehavior.STATE_DRAGGING,
+                    BottomSheetBehavior.STATE_SETTLING,
+                    BottomSheetBehavior.STATE_HALF_EXPANDED,
+                    BottomSheetBehavior.STATE_COLLAPSED,
+                    BottomSheetBehavior.STATE_EXPANDED -> {
+                        bottomSheet.visibility = View.VISIBLE
+                    }
+                }
+            }
+
+            override fun onSlide(bottomSheet: View, slideOffset: Float) = Unit
+        })
+
+        return bottomSheetView to behavior
     }
 
     private fun checkPermissions() {
@@ -120,6 +175,8 @@ class MapFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.mapState.collect { state ->
+                    renderBottomSheetInfo(state)
+
                     val location = state.location
                     val heading = state.heading
 
@@ -144,6 +201,12 @@ class MapFragment : Fragment() {
                 }
             }
         }
+    }
+
+    private fun renderBottomSheetInfo(state: com.example.nimons360.viewmodel.UserMapState) {
+        binding.persistentBottomSheet.batteryValueText.text = state.batteryInfo
+        binding.persistentBottomSheet.locationValueText.text = state.locationInfo
+        binding.persistentBottomSheet.networkValueText.text = state.networkInfo
     }
 
     private fun setupCustomMarker(style: Style) {
