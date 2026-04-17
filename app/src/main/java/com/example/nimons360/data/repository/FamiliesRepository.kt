@@ -1,7 +1,9 @@
 package com.example.nimons360.data.repository
 
 import com.example.nimons360.data.api.ApiService
+import com.example.nimons360.data.api.dto.CreateFamilyRequest
 import com.example.nimons360.data.api.dto.DiscoverFamilyResponse
+import com.example.nimons360.data.api.dto.FamilyDetailResponse
 import com.example.nimons360.data.api.dto.FamilySummaryResponse
 import com.example.nimons360.data.api.dto.MyFamilyResponse
 import com.example.nimons360.data.local.PinnedFamilyDao
@@ -17,6 +19,8 @@ interface IFamiliesRepository {
     suspend fun getDiscoverFamilies(): DiscoverFamiliesLoadResult
     fun observePinnedFamilyIds(): Flow<Set<Int>>
     suspend fun setPinned(familyId: Int, pinned: Boolean)
+    suspend fun getMyFamiliesFull(): MyFamiliesLoadResult
+    suspend fun createFamily(name: String, iconUrl: String): CreateFamilyResult
 }
 
 sealed interface FamiliesLoadResult {
@@ -32,6 +36,11 @@ sealed interface DiscoverFamiliesLoadResult {
 sealed interface MyFamiliesLoadResult {
     data class Success(val families: List<MyFamilyResponse>) : MyFamiliesLoadResult
     data class Error(val message: String) : MyFamiliesLoadResult
+}
+
+sealed interface CreateFamilyResult {
+    data class Success(val family: FamilyDetailResponse) : CreateFamilyResult
+    data class Error(val message: String) : CreateFamilyResult
 }
 
 class FamiliesRepository @Inject constructor(
@@ -75,7 +84,7 @@ class FamiliesRepository @Inject constructor(
         }
     }
 
-    suspend fun getMyFamiliesFull(): MyFamiliesLoadResult {
+    override suspend fun getMyFamiliesFull(): MyFamiliesLoadResult {
         return try {
             val response = apiService.getMyFamilies()
             if (response.isSuccessful) {
@@ -120,6 +129,25 @@ class FamiliesRepository @Inject constructor(
             pinnedFamilyDao.pinFamily(PinnedFamilyEntity(familyId = familyId))
         } else {
             pinnedFamilyDao.unpinFamily(familyId = familyId)
+        }
+    }
+
+    override suspend fun createFamily(name: String, iconUrl: String): CreateFamilyResult {
+        return try {
+            val request = CreateFamilyRequest(name = name, iconUrl = iconUrl)
+            val response = apiService.createFamily(request)
+            if (response.isSuccessful) {
+                val data = response.body()?.data
+                if (data != null) {
+                    CreateFamilyResult.Success(data)
+                } else {
+                    CreateFamilyResult.Error("Failed to create family: Empty response body")
+                }
+            } else {
+                CreateFamilyResult.Error(response.toReadableMessage("Failed to create family"))
+            }
+        } catch (e: Exception) {
+            CreateFamilyResult.Error("Failed to create family: ${e.localizedMessage ?: "Unknown error"}")
         }
     }
 }
