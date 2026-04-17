@@ -52,4 +52,9 @@
     <string name="save">Save</string>
     <string name="display_name">Display Name</string>
     <string name="this_name_is_visible_to_your_family_members">This name is visible to your family members</string>
+    <string name="my_families">MY FAMILIES</string>
+    <string name="discover_families">DISCOVER FAMILIES</string>
+    <string name="members_count">%1$d members</string>
+    <string name="join">Join</string>
+    <string name="add_family">Add Family</string>
 </resources>

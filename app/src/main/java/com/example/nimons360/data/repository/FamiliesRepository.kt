@@ -1,6 +1,7 @@
 package com.example.nimons360.data.repository
 
 import com.example.nimons360.data.api.ApiService
+import com.example.nimons360.data.api.dto.DiscoverFamilyResponse
 import com.example.nimons360.data.api.dto.FamilySummaryResponse
 import com.example.nimons360.data.api.dto.MyFamilyResponse
 import com.example.nimons360.data.local.PinnedFamilyDao
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.map
 interface IFamiliesRepository {
     suspend fun getAllFamilies(): FamiliesLoadResult
     suspend fun getMyFamilies(): FamiliesLoadResult
+    suspend fun getDiscoverFamilies(): DiscoverFamiliesLoadResult
     fun observePinnedFamilyIds(): Flow<Set<Int>>
     suspend fun setPinned(familyId: Int, pinned: Boolean)
 }
@@ -20,6 +22,16 @@ interface IFamiliesRepository {
 sealed interface FamiliesLoadResult {
     data class Success(val families: List<FamilyListItem>) : FamiliesLoadResult
     data class Error(val message: String) : FamiliesLoadResult
+}
+
+sealed interface DiscoverFamiliesLoadResult {
+    data class Success(val families: List<DiscoverFamilyResponse>) : DiscoverFamiliesLoadResult
+    data class Error(val message: String) : DiscoverFamiliesLoadResult
+}
+
+sealed interface MyFamiliesLoadResult {
+    data class Success(val families: List<MyFamilyResponse>) : MyFamiliesLoadResult
+    data class Error(val message: String) : MyFamiliesLoadResult
 }
 
 class FamiliesRepository @Inject constructor(
@@ -60,6 +72,42 @@ class FamiliesRepository @Inject constructor(
             }
         } catch (e: Exception) {
             FamiliesLoadResult.Error("Failed to load my families: ${e.localizedMessage ?: "Unknown error"}")
+        }
+    }
+
+    suspend fun getMyFamiliesFull(): MyFamiliesLoadResult {
+        return try {
+            val response = apiService.getMyFamilies()
+            if (response.isSuccessful) {
+                val families = response.body()?.data
+                if (families != null) {
+                    MyFamiliesLoadResult.Success(families)
+                } else {
+                    MyFamiliesLoadResult.Error("Failed to load my families: Empty response body")
+                }
+            } else {
+                MyFamiliesLoadResult.Error(response.toReadableMessage("Failed to load my families"))
+            }
+        } catch (e: Exception) {
+            MyFamiliesLoadResult.Error("Failed to load my families: ${e.localizedMessage ?: "Unknown error"}")
+        }
+    }
+
+    override suspend fun getDiscoverFamilies(): DiscoverFamiliesLoadResult {
+        return try {
+            val response = apiService.getDiscoverFamilies()
+            if (response.isSuccessful) {
+                val families = response.body()?.data
+                if (families != null) {
+                    DiscoverFamiliesLoadResult.Success(families)
+                } else {
+                    DiscoverFamiliesLoadResult.Error("Failed to load discover families: Empty response body")
+                }
+            } else {
+                DiscoverFamiliesLoadResult.Error(response.toReadableMessage("Failed to load discover families"))
+            }
+        } catch (e: Exception) {
+            DiscoverFamiliesLoadResult.Error("Failed to load discover families: ${e.localizedMessage ?: "Unknown error"}")
         }
     }
 
