@@ -47,4 +47,9 @@
     <string name="invalid_family_code">Invalid family code</string>
     <string name="leave_family_dialog_title">Leave Family</string>
     <string name="leave_family_dialog_message_prefix">Are you sure you want to leave</string>
+    <string name="edit_name">Edit Name</string>
+    <string name="full_name">Full Name</string>
+    <string name="save">Save</string>
+    <string name="display_name">Display Name</string>
+    <string name="this_name_is_visible_to_your_family_members">This name is visible to your family members</string>
 </resources>
