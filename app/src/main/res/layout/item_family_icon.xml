@@ -8,8 +8,9 @@
     android:layout_margin="4dp"
     app:cardBackgroundColor="@color/bg_family_icon_selector"
     app:cardCornerRadius="12dp"
+    app:cardElevation="0dp"
     app:strokeColor="@color/stroke_family_icon_selector"
-    app:strokeWidth="0dp">
+    app:strokeWidth="2dp">
 
     <ImageView
         android:id="@+id/ivIcon"

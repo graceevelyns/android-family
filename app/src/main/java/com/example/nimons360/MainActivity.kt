@@ -194,7 +194,8 @@ private fun MainScreen(fragmentManager: FragmentManager) {
                 )
             ) { backStack ->
                 FamilyDetailScreen(
-                    familyId = backStack.arguments?.getInt("familyId") ?: 1
+                    familyId = backStack.arguments?.getInt("familyId") ?: 1,
+                    onBackClick = { navController.popBackStack() }
                 )
             }
             composable(MainRoutes.PROFILE) {
