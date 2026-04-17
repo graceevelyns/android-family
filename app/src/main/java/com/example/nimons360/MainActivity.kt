@@ -34,6 +34,7 @@ import com.example.nimons360.data.auth.SessionManager
 import com.example.nimons360.ui.components.BottomNavDestination
 import com.example.nimons360.ui.components.MainBottomBar
 import com.example.nimons360.ui.auth.LoginActivity
+import com.example.nimons360.ui.families.CreateFamilyFragment
 import com.example.nimons360.ui.families.FamiliesScreen
 import com.example.nimons360.ui.families.FamilyDetailScreen
 import com.example.nimons360.ui.home.HomeScreen
@@ -81,6 +82,7 @@ private object MainRoutes {
     const val MAP = "map"
     const val FAMILIES = "families"
     const val PROFILE = "profile"
+    const val CREATE_FAMILY = "create_family"
     const val FAMILY_DETAIL = "family_detail/{familyId}"
 
     fun familyDetail(familyId: Int): String = "family_detail/$familyId"
@@ -104,7 +106,7 @@ private fun MainScreen(fragmentManager: FragmentManager) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: MainRoutes.HOME
 
-    BackHandler(enabled = currentRoute == MainRoutes.PROFILE) {
+    BackHandler(enabled = currentRoute == MainRoutes.PROFILE || currentRoute == MainRoutes.CREATE_FAMILY) {
         navController.popBackStack()
     }
 
@@ -146,6 +148,11 @@ private fun MainScreen(fragmentManager: FragmentManager) {
                         navController.navigate(MainRoutes.familyDetail(familyId)) {
                             launchSingleTop = true
                         }
+                    },
+                    onAddFamilyClick = {
+                        navController.navigate(MainRoutes.CREATE_FAMILY) {
+                            launchSingleTop = true
+                        }
                     }
                 )
             }
@@ -158,8 +165,27 @@ private fun MainScreen(fragmentManager: FragmentManager) {
                         navController.navigate(MainRoutes.familyDetail(familyId)) {
                             launchSingleTop = true
                         }
+                    },
+                    onAddFamilyClick = {
+                        navController.navigate(MainRoutes.CREATE_FAMILY) {
+                            launchSingleTop = true
+                        }
                     }
                 )
+            }
+            composable(MainRoutes.CREATE_FAMILY) {
+                FragmentScreenHost(fragmentManager, MainRoutes.CREATE_FAMILY) {
+                    CreateFamilyFragment().apply {
+                        setNavigationListeners(
+                            onBack = { navController.popBackStack() },
+                            onSuccess = { familyId ->
+                                navController.navigate(MainRoutes.familyDetail(familyId)) {
+                                    popUpTo(MainRoutes.HOME)
+                                }
+                            }
+                        )
+                    }
+                }
             }
             composable(
                 route = MainRoutes.FAMILY_DETAIL,
