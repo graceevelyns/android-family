@@ -1,15 +1,18 @@
 package com.example.nimons360.viewmodel
 
+import android.content.Context
+import com.example.nimons360.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nimons360.data.api.dto.DiscoverFamilyResponse
 import com.example.nimons360.data.api.dto.MyFamilyResponse
 import com.example.nimons360.data.api.dto.ProfileResponse
 import com.example.nimons360.data.repository.DiscoverFamiliesLoadResult
-import com.example.nimons360.data.repository.FamiliesRepository
+import com.example.nimons360.data.repository.IFamiliesRepository
 import com.example.nimons360.data.repository.IProfileRepository
 import com.example.nimons360.data.repository.MyFamiliesLoadResult
 import com.example.nimons360.data.repository.ProfileResult
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,8 +22,9 @@ import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val familiesRepository: FamiliesRepository,
-    private val profileRepository: IProfileRepository
+    private val familiesRepository: IFamiliesRepository,
+    private val profileRepository: IProfileRepository,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _myFamiliesState = MutableStateFlow<HomeState<List<MyFamilyResponse>>>(HomeState.Loading)
@@ -50,7 +54,9 @@ class HomeViewModel @Inject constructor(
                     _profileState.value = HomeState.Success(result.profile)
                 }
                 is ProfileResult.Error -> {
-                    _profileState.value = HomeState.Error(result.message)
+                    _profileState.value = HomeState.Error(
+                        result.error.toUserMessage(context, R.string.error_load_profile_format)
+                    )
                 }
             }
         }
@@ -64,7 +70,9 @@ class HomeViewModel @Inject constructor(
                     _myFamiliesState.value = HomeState.Success(result.families)
                 }
                 is MyFamiliesLoadResult.Error -> {
-                    _myFamiliesState.value = HomeState.Error(result.message)
+                    _myFamiliesState.value = HomeState.Error(
+                        result.error.toUserMessage(context, R.string.error_load_my_families_format)
+                    )
                 }
             }
         }
@@ -78,7 +86,12 @@ class HomeViewModel @Inject constructor(
                     _discoverFamiliesState.value = HomeState.Success(result.families)
                 }
                 is DiscoverFamiliesLoadResult.Error -> {
-                    _discoverFamiliesState.value = HomeState.Error(result.message)
+                    _discoverFamiliesState.value = HomeState.Error(
+                        result.error.toUserMessage(
+                            context,
+                            R.string.error_load_discover_families_format
+                        )
+                    )
                 }
             }
         }

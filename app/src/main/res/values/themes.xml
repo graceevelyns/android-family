@@ -2,4 +2,8 @@
 <resources>
 
     <style name="Theme.Nimons360" parent="Theme.Material3.DayNight.NoActionBar" />
+
+    <style name="Theme.Nimons360.Splash" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@drawable/splash_screen</item>
+    </style>
 </resources>

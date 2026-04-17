@@ -1,11 +1,13 @@
 package com.example.nimons360.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nimons360.R
 import com.example.nimons360.data.api.dto.FamilyDetailResponse
 import com.example.nimons360.data.repository.CreateFamilyResult
 import com.example.nimons360.data.repository.IFamiliesRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +24,8 @@ sealed interface CreateFamilyUiState {
 
 @HiltViewModel
 class CreateFamilyViewModel @Inject constructor(
-    private val repository: IFamiliesRepository
+    private val repository: IFamiliesRepository,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<CreateFamilyUiState>(CreateFamilyUiState.Idle)
@@ -49,7 +52,9 @@ class CreateFamilyViewModel @Inject constructor(
                     _uiState.value = CreateFamilyUiState.Success(result.family)
                 }
                 is CreateFamilyResult.Error -> {
-                    _uiState.value = CreateFamilyUiState.Error(result.message)
+                    _uiState.value = CreateFamilyUiState.Error(
+                        result.error.toUserMessage(context, R.string.error_create_family_format)
+                    )
                 }
             }
         }

@@ -77,4 +77,19 @@
     <string name="weekend_gang">Weekend Gang</string>
     <string name="create_family_info">After creating the family, an auto-generated family code will be produced. Members will need to enter this code to join.</string>
     <string name="choose_an_icon">CHOOSE AN ICON</string>
+    <string name="disconnected_title">Disconnected</string>
+    <string name="disconnected_message">Please check your internet connection!</string>
+    <string name="error_empty_response">Empty response body.</string>
+    <string name="error_unknown">Unknown error.</string>
+    <string name="error_http_code">HTTP %1$d</string>
+    <string name="error_login_format">Login failed: %1$s</string>
+    <string name="error_load_families_format">Failed to load families: %1$s</string>
+    <string name="error_load_my_families_format">Failed to load my families: %1$s</string>
+    <string name="error_load_discover_families_format">Failed to load discover families: %1$s</string>
+    <string name="error_create_family_format">Failed to create family: %1$s</string>
+    <string name="error_load_family_detail_format">Failed to load family detail: %1$s</string>
+    <string name="error_join_family_format">Failed to join family: %1$s</string>
+    <string name="error_leave_family_format">Failed to leave family: %1$s</string>
+    <string name="error_load_profile_format">Failed to fetch profile: %1$s</string>
+    <string name="error_update_profile_format">Update failed: %1$s</string>
 </resources>

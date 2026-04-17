@@ -161,7 +161,7 @@ internal fun JoinFamilyDialog(
                         modifier = Modifier.width(98.dp)
                     ) {
                         Text(
-                            text = stringResource(id = R.string.join_family),
+                            text = stringResource(id = R.string.join),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                         )
                     }

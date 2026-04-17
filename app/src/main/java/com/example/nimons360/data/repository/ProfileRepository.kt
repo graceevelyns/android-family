@@ -12,19 +12,24 @@ interface IProfileRepository {
 
 sealed interface ProfileResult {
     data class Success(val profile: ProfileResponse) : ProfileResult
-    data class Error(val message: String) : ProfileResult
+    data class Error(val error: AppError) : ProfileResult
 }
 
 sealed interface UpdateProfileResult {
     data object Success : UpdateProfileResult
-    data class Error(val message: String) : UpdateProfileResult
+    data class Error(val error: AppError) : UpdateProfileResult
 }
 
 class ProfileRepository @Inject constructor(
-    private val apiService: ApiService
+    private val apiService: ApiService,
+    private val deviceStatusRepository: IDeviceStatusRepository
 ) : IProfileRepository {
 
     override suspend fun getProfile(): ProfileResult {
+        if (!deviceStatusRepository.isOnline()) {
+            return ProfileResult.Error(AppError.Offline)
+        }
+
         return try {
             val response = apiService.getProfile()
             if (response.isSuccessful) {
@@ -32,27 +37,31 @@ class ProfileRepository @Inject constructor(
                 if (data != null) {
                     ProfileResult.Success(data)
                 } else {
-                    ProfileResult.Error("Empty response body")
+                    ProfileResult.Error(AppError.EmptyResponse)
                 }
             } else {
-                ProfileResult.Error("Failed to fetch profile: ${response.message()}")
+                ProfileResult.Error(response.toHttpError())
             }
         } catch (e: Exception) {
-            ProfileResult.Error(e.localizedMessage ?: "Unknown error")
+            ProfileResult.Error(AppError.Unknown(e.localizedMessage))
         }
     }
 
     override suspend fun updateProfile(fullName: String): UpdateProfileResult {
+        if (!deviceStatusRepository.isOnline()) {
+            return UpdateProfileResult.Error(AppError.Offline)
+        }
+
         return try {
             val request = UpdateProfileRequest(fullName = fullName)
             val response = apiService.updateProfile(request)
             if (response.isSuccessful) {
                 UpdateProfileResult.Success
             } else {
-                UpdateProfileResult.Error("Update failed: ${response.message()}")
+                UpdateProfileResult.Error(response.toHttpError())
             }
         } catch (e: Exception) {
-            UpdateProfileResult.Error(e.localizedMessage ?: "Unknown error")
+            UpdateProfileResult.Error(AppError.Unknown(e.localizedMessage))
         }
     }
 }

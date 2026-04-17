@@ -11,17 +11,24 @@ import android.os.BatteryManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.callbackFlow
 import javax.inject.Inject
 
 interface IDeviceStatusRepository {
     fun getBatteryLevelUpdates(): Flow<Int>
     fun getNetworkTypeUpdates(): Flow<String>
+    fun observeIsOnline(): Flow<Boolean>
+    fun isOnline(): Boolean
 }
 
 class DeviceStatusRepository @Inject constructor(
     @ApplicationContext private val context: Context
 ) : IDeviceStatusRepository {
+
+    private val connectivityManager: ConnectivityManager
+        get() = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
     override fun getBatteryLevelUpdates(): Flow<Int> = callbackFlow {
         fun emitBatteryLevel(intent: Intent?) {
@@ -49,20 +56,6 @@ class DeviceStatusRepository @Inject constructor(
     }
 
     override fun getNetworkTypeUpdates(): Flow<String> = callbackFlow {
-        val connectivityManager =
-            context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-
-        fun currentNetworkType(): String {
-            val network = connectivityManager.activeNetwork ?: return "Offline"
-            val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return "Offline"
-
-            return when {
-                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
-                capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobile"
-                else -> "Offline"
-            }
-        }
-
         trySend(currentNetworkType())
 
         val callback = object : ConnectivityManager.NetworkCallback() {
@@ -83,6 +76,32 @@ class DeviceStatusRepository @Inject constructor(
 
         awaitClose {
             runCatching { connectivityManager.unregisterNetworkCallback(callback) }
+        }
+    }
+
+    override fun observeIsOnline(): Flow<Boolean> {
+        return getNetworkTypeUpdates()
+            .map { it != "Offline" }
+            .distinctUntilChanged()
+    }
+
+    override fun isOnline(): Boolean = currentNetworkType() != "Offline"
+
+    private fun currentNetworkType(): String {
+        val network = connectivityManager.activeNetwork ?: return "Offline"
+        val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return "Offline"
+        val hasInternet =
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+
+        if (!hasInternet) {
+            return "Offline"
+        }
+
+        return when {
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobile"
+            else -> "Online"
         }
     }
 }

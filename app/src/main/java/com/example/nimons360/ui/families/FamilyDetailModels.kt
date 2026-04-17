@@ -1,20 +1,14 @@
 package com.example.nimons360.ui.families
 
 import androidx.annotation.DrawableRes
-import androidx.compose.ui.graphics.Color
 import com.example.nimons360.R
 import com.example.nimons360.data.model.FamilyDetail
-import com.example.nimons360.ui.theme.FamilyAccentCoral
-import com.example.nimons360.ui.theme.FamilyAccentGold
-import com.example.nimons360.ui.theme.FamilyAccentLavender
-import com.example.nimons360.ui.theme.FamilyAccentMint
-import com.example.nimons360.ui.theme.FamilyAccentSky
 import java.util.Locale
 
 data class FamilyDetailMemberUiModel(
     val name: String,
     val email: String,
-    val accentColor: Color,
+    val avatarIndex: Int,
     val isCurrentUser: Boolean = false
 )
 
@@ -28,7 +22,10 @@ data class FamilyDetailUiModel(
     val members: List<FamilyDetailMemberUiModel>
 )
 
-internal fun FamilyDetail.toUiModel(): FamilyDetailUiModel {
+internal fun FamilyDetail.toUiModel(
+    currentUserEmail: String? = null,
+    currentUserFullName: String? = null
+): FamilyDetailUiModel {
     return FamilyDetailUiModel(
         id = id,
         name = name,
@@ -40,7 +37,11 @@ internal fun FamilyDetail.toUiModel(): FamilyDetailUiModel {
             FamilyDetailMemberUiModel(
                 name = member.fullName,
                 email = member.email,
-                accentColor = accentColorForIndex(index)
+                avatarIndex = index,
+                isCurrentUser = member.matchesCurrentUser(
+                    currentUserEmail = currentUserEmail,
+                    currentUserFullName = currentUserFullName
+                )
             )
         }
     )
@@ -55,10 +56,10 @@ internal val detailFamilyDemoData = listOf(
         familyCode = "MFA287",
         isMember = true,
         members = listOf(
-            FamilyDetailMemberUiModel("Labpro ITB", "labpro@std.stei.itb.ac.id", FamilyAccentSky, true),
-            FamilyDetailMemberUiModel("Rafi Naufal", "rafi.naufal@example.com", FamilyAccentCoral),
-            FamilyDetailMemberUiModel("Anisa Putri", "anisa@example.com", FamilyAccentMint),
-            FamilyDetailMemberUiModel("Bagas Wibowo", "bagas@example.com", FamilyAccentGold)
+            FamilyDetailMemberUiModel("Labpro ITB", "labpro@std.stei.itb.ac.id", 0, true),
+            FamilyDetailMemberUiModel("Rafi Naufal", "rafi.naufal@example.com", 1),
+            FamilyDetailMemberUiModel("Anisa Putri", "anisa@example.com", 2),
+            FamilyDetailMemberUiModel("Bagas Wibowo", "bagas@example.com", 3)
         )
     ),
     FamilyDetailUiModel(
@@ -69,10 +70,10 @@ internal val detailFamilyDemoData = listOf(
         familyCode = "STU482",
         isMember = true,
         members = listOf(
-            FamilyDetailMemberUiModel("Dina Pratiwi", "dina@example.com", FamilyAccentLavender),
-            FamilyDetailMemberUiModel("Fikri Ramadhan", "fikri@example.com", FamilyAccentCoral),
-            FamilyDetailMemberUiModel("Rania Putra", "rania@example.com", FamilyAccentMint),
-            FamilyDetailMemberUiModel("Nadya Lestari", "nadya@example.com", FamilyAccentSky)
+            FamilyDetailMemberUiModel("Dina Pratiwi", "dina@example.com", 0),
+            FamilyDetailMemberUiModel("Fikri Ramadhan", "fikri@example.com", 1),
+            FamilyDetailMemberUiModel("Rania Putra", "rania@example.com", 2),
+            FamilyDetailMemberUiModel("Nadya Lestari", "nadya@example.com", 3)
         )
     ),
     FamilyDetailUiModel(
@@ -83,9 +84,9 @@ internal val detailFamilyDemoData = listOf(
         familyCode = "CMP613",
         isMember = true,
         members = listOf(
-            FamilyDetailMemberUiModel("Fauzan Akbar", "fauzan@example.com", FamilyAccentGold, true),
-            FamilyDetailMemberUiModel("Lukman Hakim", "lukman@example.com", FamilyAccentCoral),
-            FamilyDetailMemberUiModel("Salsa Putri", "salsa@example.com", FamilyAccentSky)
+            FamilyDetailMemberUiModel("Fauzan Akbar", "fauzan@example.com", 0, true),
+            FamilyDetailMemberUiModel("Lukman Hakim", "lukman@example.com", 1),
+            FamilyDetailMemberUiModel("Salsa Putri", "salsa@example.com", 2)
         )
     ),
     FamilyDetailUiModel(
@@ -96,9 +97,9 @@ internal val detailFamilyDemoData = listOf(
         familyCode = "NBR905",
         isMember = false,
         members = listOf(
-            FamilyDetailMemberUiModel("Ari Saputra", "ari@example.com", FamilyAccentSky),
-            FamilyDetailMemberUiModel("Bunga Kartika", "bunga@example.com", FamilyAccentCoral),
-            FamilyDetailMemberUiModel("Candra Wijaya", "candra@example.com", FamilyAccentMint)
+            FamilyDetailMemberUiModel("Ari Saputra", "ari@example.com", 0),
+            FamilyDetailMemberUiModel("Bunga Kartika", "bunga@example.com", 1),
+            FamilyDetailMemberUiModel("Candra Wijaya", "candra@example.com", 2)
         )
     ),
     FamilyDetailUiModel(
@@ -109,9 +110,9 @@ internal val detailFamilyDemoData = listOf(
         familyCode = "ITB220",
         isMember = true,
         members = listOf(
-            FamilyDetailMemberUiModel("Labpro ITB", "labpro@std.stei.itb.ac.id", FamilyAccentSky, true),
-            FamilyDetailMemberUiModel("Kezia Maharani", "kezia@example.com", FamilyAccentLavender),
-            FamilyDetailMemberUiModel("Rizky Aditya", "rizky@example.com", FamilyAccentMint)
+            FamilyDetailMemberUiModel("Labpro ITB", "labpro@std.stei.itb.ac.id", 0, true),
+            FamilyDetailMemberUiModel("Kezia Maharani", "kezia@example.com", 1),
+            FamilyDetailMemberUiModel("Rizky Aditya", "rizky@example.com", 2)
         )
     ),
     FamilyDetailUiModel(
@@ -122,9 +123,9 @@ internal val detailFamilyDemoData = listOf(
         familyCode = "RIDE47",
         isMember = false,
         members = listOf(
-            FamilyDetailMemberUiModel("Gilang Prasetyo", "gilang@example.com", FamilyAccentGold),
-            FamilyDetailMemberUiModel("Mira Kencana", "mira@example.com", FamilyAccentCoral),
-            FamilyDetailMemberUiModel("Yoga Saputro", "yoga@example.com", FamilyAccentMint)
+            FamilyDetailMemberUiModel("Gilang Prasetyo", "gilang@example.com", 0),
+            FamilyDetailMemberUiModel("Mira Kencana", "mira@example.com", 1),
+            FamilyDetailMemberUiModel("Yoga Saputro", "yoga@example.com", 2)
         )
     )
 )
@@ -154,12 +155,14 @@ private fun fallbackFamilyIconRes(fallbackId: Int): Int {
     }
 }
 
-private fun accentColorForIndex(index: Int): Color {
-    return when (index % 5) {
-        0 -> FamilyAccentSky
-        1 -> FamilyAccentCoral
-        2 -> FamilyAccentMint
-        3 -> FamilyAccentGold
-        else -> FamilyAccentLavender
+private fun com.example.nimons360.data.model.FamilyDetailMember.matchesCurrentUser(
+    currentUserEmail: String?,
+    currentUserFullName: String?
+): Boolean {
+    if (!currentUserEmail.isNullOrBlank() && email.equals(currentUserEmail, ignoreCase = true)) {
+        return true
     }
+
+    return !currentUserFullName.isNullOrBlank() &&
+        fullName.trim().equals(currentUserFullName.trim(), ignoreCase = true)
 }

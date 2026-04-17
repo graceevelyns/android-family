@@ -1,10 +1,13 @@
 package com.example.nimons360.viewmodel
 
+import android.content.Context
+import com.example.nimons360.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nimons360.data.model.FamilyListItem
 import com.example.nimons360.data.repository.FamiliesLoadResult
 import com.example.nimons360.data.repository.IFamiliesRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.async
@@ -23,7 +26,8 @@ data class FamiliesScreenState(
 
 @HiltViewModel
 class FamiliesViewModel @Inject constructor(
-    private val familiesRepository: IFamiliesRepository
+    private val familiesRepository: IFamiliesRepository,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FamiliesScreenState())
@@ -58,13 +62,19 @@ class FamiliesViewModel @Inject constructor(
                 allFamiliesResult is FamiliesLoadResult.Error -> {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        errorMessage = allFamiliesResult.message
+                        errorMessage = allFamiliesResult.error.toUserMessage(
+                            context,
+                            R.string.error_load_families_format
+                        )
                     )
                 }
                 myFamiliesResult is FamiliesLoadResult.Error -> {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        errorMessage = myFamiliesResult.message
+                        errorMessage = myFamiliesResult.error.toUserMessage(
+                            context,
+                            R.string.error_load_my_families_format
+                        )
                     )
                 }
                 allFamiliesResult is FamiliesLoadResult.Success && myFamiliesResult is FamiliesLoadResult.Success -> {
