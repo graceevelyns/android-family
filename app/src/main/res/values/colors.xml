@@ -8,9 +8,11 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="screen_background">#F6F4F8</color>
+    <color name="create_family_background">#FFFBFE</color>
     <color name="primary_blue">#1E66C2</color>
     <color name="primary_blue_container">#CFE2FF</color>
     <color name="text_primary">#1F1F29</color>
     <color name="text_secondary">#5A5A67</color>
+    <color name="text_tertiary">#49454F</color>"
     <color name="outline_variant">#B8B8C2</color>
 </resources>
