@@ -39,6 +39,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -54,6 +56,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.nimons360.R
 import com.example.nimons360.data.api.dto.DiscoverFamilyResponse
 import com.example.nimons360.data.api.dto.MyFamilyResponse
@@ -74,57 +79,73 @@ fun HomeScreen(
     val myFamiliesState by viewModel.myFamiliesState.collectAsState()
     val discoverFamiliesState by viewModel.discoverFamiliesState.collectAsState()
     val profileState by viewModel.profileState.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refresh()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     Scaffold(
         containerColor = Color(0xFFF6F5F8),
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(id = R.string.app_name),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 22.sp,
-                        modifier = Modifier.padding(start = 4.dp)
-                    )
-                },
-                windowInsets = WindowInsets(0, 0, 0, 0),
-                actions = {
-                    IconButton(
-                        onClick = onProfileClick,
-                        modifier = Modifier.padding(end = 16.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF1967D2)),
-                            contentAlignment = Alignment.Center
+            Column {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = stringResource(id = R.string.app_name),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 22.sp,
+                            modifier = Modifier.padding(start = 4.dp)
+                        )
+                    },
+                    windowInsets = WindowInsets(0, 0, 0, 0),
+                    actions = {
+                        IconButton(
+                            onClick = onProfileClick,
+                            modifier = Modifier.padding(end = 16.dp)
                         ) {
-                            val initial = when (val state = profileState) {
-                                is HomeState.Success -> state.data.fullName.firstOrNull()?.toString()?.uppercase() ?: ""
-                                else -> ""
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF1967D2)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                val initial = when (val state = profileState) {
+                                    is HomeState.Success -> state.data.fullName.firstOrNull()?.toString()?.uppercase() ?: ""
+                                    else -> ""
+                                }
+                                Text(
+                                    text = initial,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 16.sp
+                                )
                             }
-                            Text(
-                                text = initial,
-                                color = Color.White,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 16.sp
-                            )
                         }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFFFFFBFE),
-                    titleContentColor = Color.Black
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color(0xFFFFFBFE),
+                        titleContentColor = Color.Black
+                    )
                 )
-            )
+                HorizontalDivider(color = Color(0xFFCAC4D0), thickness = 1.dp)
+            }
         },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onAddFamilyClick,
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.primary,
-                shape = RoundedCornerShape(15.dp),
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .padding(bottom = 0.dp, end = 0.dp)
                     .size(56.dp)
@@ -136,10 +157,9 @@ fun HomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(top = innerPadding.calculateTopPadding())
                 .verticalScroll(rememberScrollState())
         ) {
-            HorizontalDivider(color = Color(0xFFE0E0E0), thickness = 0.5.dp)
             Spacer(modifier = Modifier.height(24.dp))
             HomeSectionLabel(text = stringResource(id = R.string.my_families))
             Spacer(modifier = Modifier.height(16.dp))
@@ -166,7 +186,7 @@ fun HomeScreen(
                 is HomeState.Error -> HomeErrorState(message = state.message)
             }
 
-            Spacer(modifier = Modifier.height(100.dp))
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
@@ -192,11 +212,10 @@ private fun MyFamiliesList(
         contentPadding = PaddingValues(horizontal = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        families.forEachIndexed { index, family ->
+        families.forEach { family ->
             item {
                 MyFamilyCard(
                     family = family,
-                    index = index,
                     onClick = { onFamilyClick(family.id) }
                 )
             }
@@ -207,7 +226,6 @@ private fun MyFamiliesList(
 @Composable
 private fun MyFamilyCard(
     family: MyFamilyResponse,
-    index: Int,
     onClick: () -> Unit
 ) {
     Card(
@@ -225,7 +243,7 @@ private fun MyFamilyCard(
                 modifier = Modifier
                     .size(64.dp)
                     .clip(RoundedCornerShape(20.dp))
-                    .background(getFamilyAccentColor(index)),
+                    .background(getFamilyAccentColor(family.id)),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
@@ -272,11 +290,10 @@ private fun DiscoverFamiliesList(
             families.take(5).forEachIndexed { index, family ->
                 DiscoverFamilyItem(
                     family = family,
-                    index = index,
                     onClick = { onFamilyClick(family.id) }
                 )
                 if (index < families.size - 1 && index < 4) {
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = Color(0xFFF0F0F0))
+                    HorizontalDivider(color = Color(0xFFF0ECF4), thickness = 1.dp)
                 }
             }
         }
@@ -286,7 +303,6 @@ private fun DiscoverFamiliesList(
 @Composable
 private fun DiscoverFamilyItem(
     family: DiscoverFamilyResponse,
-    index: Int,
     onClick: () -> Unit
 ) {
     Row(
@@ -300,7 +316,7 @@ private fun DiscoverFamilyItem(
             modifier = Modifier
                 .size(48.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(getFamilyAccentColor(index)),
+                .background(getFamilyAccentColor(family.id)),
             contentAlignment = Alignment.Center
         ) {
             Image(
@@ -328,8 +344,8 @@ private fun DiscoverFamilyItem(
             onClick = onClick,
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFFE8F0FE),
-                contentColor = Color(0xFF1967D2)
+                containerColor = Color(0xFFE3EEFF),
+                contentColor = Color(0xFF1565C0)
             ),
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.height(36.dp)
@@ -363,7 +379,7 @@ fun MemberAvatars(members: List<String>, maxVisible: Int = 3) {
                 textSize = 11.sp
             )
             if (index < visibleMembers.size - 1 || (members.size > maxVisible)) {
-                Spacer(modifier = Modifier.width((-8).dp))
+                Spacer(modifier = Modifier.width(4.dp))
             }
         }
         if (members.size > maxVisible) {
@@ -371,7 +387,7 @@ fun MemberAvatars(members: List<String>, maxVisible: Int = 3) {
                 modifier = Modifier
                     .size(26.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFE0E0E0)),
+                    .background(Color(0xFFEEEEEE)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -395,7 +411,7 @@ private fun PlusIcon(modifier: Modifier = Modifier, tint: Color = MaterialTheme.
 }
 
 @Composable
-private fun getFamilyAccentColor(index: Int): Color {
+private fun getFamilyAccentColor(id: Int): Color {
     val darkTheme = isSystemInDarkTheme()
     val accents = if (darkTheme) {
         listOf(
@@ -416,7 +432,7 @@ private fun getFamilyAccentColor(index: Int): Color {
             FamilyAccentTeal
         )
     }
-    return accents[index % accents.size]
+    return accents[id % accents.size]
 }
 
 @DrawableRes
@@ -436,12 +452,14 @@ private fun String.toFamilyIconRes(fallbackId: Int): Int {
 
 @DrawableRes
 private fun fallbackFamilyIconRes(fallbackId: Int): Int {
-    return when ((fallbackId % 6).let { if (it == 0) 6 else it }) {
+    return when ((fallbackId % 7).let { if (it == 0) 7 else it }) {
         1 -> R.drawable.family_icon_1
         2 -> R.drawable.family_icon_2
         3 -> R.drawable.family_icon_3
         4 -> R.drawable.family_icon_4
         5 -> R.drawable.family_icon_5
-        else -> R.drawable.family_icon_6
+        6 -> R.drawable.family_icon_6
+        7 -> R.drawable.family_icon_7
+        else -> R.drawable.family_icon_8
     }
 }
