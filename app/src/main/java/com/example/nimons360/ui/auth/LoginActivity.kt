@@ -9,17 +9,21 @@ import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.example.nimons360.MainActivity
 import com.example.nimons360.R
 import com.example.nimons360.data.api.ApiService
+import com.example.nimons360.data.repository.IDeviceStatusRepository
 import com.example.nimons360.data.auth.SessionManager
 import com.example.nimons360.data.storage.DataStoreManager
+import com.example.nimons360.ui.components.NoInternetDialogFragment
 import com.example.nimons360.viewmodel.AuthState
 import com.example.nimons360.viewmodel.AuthViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
+import androidx.lifecycle.repeatOnLifecycle
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -34,6 +38,9 @@ class LoginActivity: AppCompatActivity() {
 
     @Inject
     lateinit var sessionManager: SessionManager
+
+    @Inject
+    lateinit var deviceStatusRepository: IDeviceStatusRepository
 
     private lateinit var etEmail: EditText
     private lateinit var etPassword: EditText
@@ -56,6 +63,7 @@ class LoginActivity: AppCompatActivity() {
             onClickLogin()
         }
 
+        observeNetworkStatus()
         checkExistingSession()
 
         observeLoginState()
@@ -66,6 +74,12 @@ class LoginActivity: AppCompatActivity() {
             // If a token already exists, verify it with /api/me before skipping login.
             val token = dataStoreManager.getToken().firstOrNull()
             if (!token.isNullOrBlank()) {
+                if (!deviceStatusRepository.isOnline()) {
+                    progressBar.visibility = View.GONE
+                    btnLogin.isEnabled = true
+                    return@launch
+                }
+
                 progressBar.visibility = View.VISIBLE
                 btnLogin.isEnabled = false
 
@@ -86,6 +100,20 @@ class LoginActivity: AppCompatActivity() {
                 } catch (e: Exception) {
                     progressBar.visibility = View.GONE
                     btnLogin.isEnabled = true
+                }
+            }
+        }
+    }
+
+    private fun observeNetworkStatus() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                deviceStatusRepository.observeIsOnline().collect { isOnline ->
+                    if (isOnline) {
+                        NoInternetDialogFragment.dismiss(supportFragmentManager)
+                    } else {
+                        NoInternetDialogFragment.show(supportFragmentManager)
+                    }
                 }
             }
         }

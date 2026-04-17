@@ -31,9 +31,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.nimons360.data.auth.SessionManager
+import com.example.nimons360.data.repository.IDeviceStatusRepository
 import com.example.nimons360.ui.auth.LoginActivity
 import com.example.nimons360.ui.components.BottomNavDestination
 import com.example.nimons360.ui.components.MainBottomBar
+import com.example.nimons360.ui.components.NoInternetDialogFragment
 import com.example.nimons360.ui.families.CreateFamilyFragment
 import com.example.nimons360.ui.families.FamiliesScreen
 import com.example.nimons360.ui.families.FamilyDetailScreen
@@ -50,10 +52,14 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var sessionManager: SessionManager
 
+    @Inject
+    lateinit var deviceStatusRepository: IDeviceStatusRepository
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         observeSessionExpiry()
+        observeNetworkStatus()
 
         setContent {
             Nimons360Theme {
@@ -71,6 +77,20 @@ class MainActivity : AppCompatActivity() {
                     }
                     startActivity(intent)
                     finish()
+                }
+            }
+        }
+    }
+
+    private fun observeNetworkStatus() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                deviceStatusRepository.observeIsOnline().collect { isOnline ->
+                    if (isOnline) {
+                        NoInternetDialogFragment.dismiss(supportFragmentManager)
+                    } else {
+                        NoInternetDialogFragment.show(supportFragmentManager)
+                    }
                 }
             }
         }

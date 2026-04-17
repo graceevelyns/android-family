@@ -45,10 +45,15 @@ sealed interface CreateFamilyResult {
 
 class FamiliesRepository @Inject constructor(
     private val apiService: ApiService,
-    private val pinnedFamilyDao: PinnedFamilyDao
+    private val pinnedFamilyDao: PinnedFamilyDao,
+    private val deviceStatusRepository: IDeviceStatusRepository
 ) : IFamiliesRepository {
 
     override suspend fun getAllFamilies(): FamiliesLoadResult {
+        if (!deviceStatusRepository.isOnline()) {
+            return FamiliesLoadResult.Error(NO_INTERNET_MESSAGE)
+        }
+
         return try {
             val response = apiService.getAllFamilies()
             if (response.isSuccessful) {
@@ -67,6 +72,10 @@ class FamiliesRepository @Inject constructor(
     }
 
     override suspend fun getMyFamilies(): FamiliesLoadResult {
+        if (!deviceStatusRepository.isOnline()) {
+            return FamiliesLoadResult.Error(NO_INTERNET_MESSAGE)
+        }
+
         return try {
             val response = apiService.getMyFamilies()
             if (response.isSuccessful) {
@@ -85,6 +94,10 @@ class FamiliesRepository @Inject constructor(
     }
 
     override suspend fun getMyFamiliesFull(): MyFamiliesLoadResult {
+        if (!deviceStatusRepository.isOnline()) {
+            return MyFamiliesLoadResult.Error(NO_INTERNET_MESSAGE)
+        }
+
         return try {
             val response = apiService.getMyFamilies()
             if (response.isSuccessful) {
@@ -103,6 +116,10 @@ class FamiliesRepository @Inject constructor(
     }
 
     override suspend fun getDiscoverFamilies(): DiscoverFamiliesLoadResult {
+        if (!deviceStatusRepository.isOnline()) {
+            return DiscoverFamiliesLoadResult.Error(NO_INTERNET_MESSAGE)
+        }
+
         return try {
             val response = apiService.getDiscoverFamilies()
             if (response.isSuccessful) {
@@ -133,6 +150,10 @@ class FamiliesRepository @Inject constructor(
     }
 
     override suspend fun createFamily(name: String, iconUrl: String): CreateFamilyResult {
+        if (!deviceStatusRepository.isOnline()) {
+            return CreateFamilyResult.Error(NO_INTERNET_MESSAGE)
+        }
+
         return try {
             val request = CreateFamilyRequest(name = name, iconUrl = iconUrl)
             val response = apiService.createFamily(request)

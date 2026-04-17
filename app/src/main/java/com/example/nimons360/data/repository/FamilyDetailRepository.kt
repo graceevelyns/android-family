@@ -25,10 +25,15 @@ sealed interface FamilyActionResult {
 }
 
 class FamilyDetailRepository @Inject constructor(
-    private val apiService: ApiService
+    private val apiService: ApiService,
+    private val deviceStatusRepository: IDeviceStatusRepository
 ) : IFamilyDetailRepository {
 
     override suspend fun getFamilyDetail(familyId: Int): FamilyDetailResult {
+        if (!deviceStatusRepository.isOnline()) {
+            return FamilyDetailResult.Error(NO_INTERNET_MESSAGE)
+        }
+
         return try {
             val response = apiService.getFamilyDetail(familyId)
             if (response.isSuccessful) {
@@ -48,6 +53,10 @@ class FamilyDetailRepository @Inject constructor(
     }
 
     override suspend fun joinFamily(familyId: Int, familyCode: String): FamilyActionResult {
+        if (!deviceStatusRepository.isOnline()) {
+            return FamilyActionResult.Error(NO_INTERNET_MESSAGE)
+        }
+
         return try {
             val response = apiService.joinFamily(
                 JoinFamilyRequest(
@@ -67,6 +76,10 @@ class FamilyDetailRepository @Inject constructor(
     }
 
     override suspend fun leaveFamily(familyId: Int): FamilyActionResult {
+        if (!deviceStatusRepository.isOnline()) {
+            return FamilyActionResult.Error(NO_INTERNET_MESSAGE)
+        }
+
         return try {
             val response = apiService.leaveFamily(
                 LeaveFamilyRequest(familyId = familyId)

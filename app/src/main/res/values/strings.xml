@@ -77,4 +77,6 @@
     <string name="weekend_gang">Weekend Gang</string>
     <string name="create_family_info">After creating the family, an auto-generated family code will be produced. Members will need to enter this code to join.</string>
     <string name="choose_an_icon">CHOOSE AN ICON</string>
+    <string name="disconnected_title">Disconnected</string>
+    <string name="disconnected_message">Please check your internet connection!</string>
 </resources>

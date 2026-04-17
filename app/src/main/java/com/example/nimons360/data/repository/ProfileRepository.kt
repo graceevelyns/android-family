@@ -21,10 +21,15 @@ sealed interface UpdateProfileResult {
 }
 
 class ProfileRepository @Inject constructor(
-    private val apiService: ApiService
+    private val apiService: ApiService,
+    private val deviceStatusRepository: IDeviceStatusRepository
 ) : IProfileRepository {
 
     override suspend fun getProfile(): ProfileResult {
+        if (!deviceStatusRepository.isOnline()) {
+            return ProfileResult.Error(NO_INTERNET_MESSAGE)
+        }
+
         return try {
             val response = apiService.getProfile()
             if (response.isSuccessful) {
@@ -43,6 +48,10 @@ class ProfileRepository @Inject constructor(
     }
 
     override suspend fun updateProfile(fullName: String): UpdateProfileResult {
+        if (!deviceStatusRepository.isOnline()) {
+            return UpdateProfileResult.Error(NO_INTERNET_MESSAGE)
+        }
+
         return try {
             val request = UpdateProfileRequest(fullName = fullName)
             val response = apiService.updateProfile(request)

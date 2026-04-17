@@ -16,9 +16,14 @@ sealed interface LoginResult {
 
 class AuthRepository @Inject constructor(
     private val apiService: ApiService,
-    private val dataStoreManager: DataStoreManager
+    private val dataStoreManager: DataStoreManager,
+    private val deviceStatusRepository: IDeviceStatusRepository
 ) : IAuthRepository {
     override suspend fun login(email: String, password: String): LoginResult {
+        if (!deviceStatusRepository.isOnline()) {
+            return LoginResult.Error(NO_INTERNET_MESSAGE)
+        }
+
         return try {
             val response = apiService.login(LoginRequest(email = email, password = password))
             if (response.isSuccessful) {

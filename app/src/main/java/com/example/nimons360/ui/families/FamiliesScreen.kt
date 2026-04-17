@@ -105,6 +105,7 @@ private data class FamilyUiModel(
 @Composable
 fun FamiliesScreen(
     onFamilyClick: (Int) -> Unit = {},
+    onAddFamilyClick: () -> Unit = {},
     viewModel: FamiliesViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -130,7 +131,8 @@ fun FamiliesScreen(
         uiState = uiState,
         onRetryClick = { viewModel.loadFamilies(forceRefresh = true) },
         onPinClick = viewModel::togglePinned,
-        onFamilyClick = onFamilyClick
+        onFamilyClick = onFamilyClick,
+        onAddFamilyClick = onAddFamilyClick
     )
 }
 
@@ -139,7 +141,8 @@ private fun FamiliesContent(
     uiState: FamiliesScreenState,
     onRetryClick: () -> Unit,
     onPinClick: (Int) -> Unit,
-    onFamilyClick: (Int) -> Unit
+    onFamilyClick: (Int) -> Unit,
+    onAddFamilyClick: () -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var selectedFilter by rememberSaveable { mutableStateOf(FamilyFilter.ALL) }
@@ -264,7 +267,7 @@ private fun FamiliesContent(
         }
 
         FloatingActionButton(
-            onClick = {},
+            onClick = onAddFamilyClick,
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.primary,
             shape = RoundedCornerShape(15.dp),
@@ -551,7 +554,8 @@ private fun FamiliesScreenPreview() {
             ),
             onRetryClick = {},
             onPinClick = {},
-            onFamilyClick = {}
+            onFamilyClick = {},
+            onAddFamilyClick = {}
         )
     }
 }
