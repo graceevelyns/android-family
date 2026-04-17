@@ -1,5 +1,7 @@
 package com.example.nimons360.viewmodel
 
+import android.content.Context
+import com.example.nimons360.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nimons360.data.repository.FamilyActionResult
@@ -7,6 +9,7 @@ import com.example.nimons360.data.repository.FamilyDetailResult
 import com.example.nimons360.data.repository.IFamilyDetailRepository
 import com.example.nimons360.ui.families.FamilyDetailUiModel
 import com.example.nimons360.ui.families.toUiModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -26,7 +29,8 @@ data class FamilyDetailScreenState(
 
 @HiltViewModel
 class FamilyDetailViewModel @Inject constructor(
-    private val repository: IFamilyDetailRepository
+    private val repository: IFamilyDetailRepository,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FamilyDetailScreenState())
@@ -61,7 +65,10 @@ class FamilyDetailViewModel @Inject constructor(
                     _uiState.value = FamilyDetailScreenState(
                         isLoading = false,
                         isActionLoading = false,
-                        errorMessage = result.message
+                        errorMessage = result.error.toUserMessage(
+                            context,
+                            R.string.error_load_family_detail_format
+                        )
                     )
                 }
             }
@@ -81,7 +88,9 @@ class FamilyDetailViewModel @Inject constructor(
                 }
                 is FamilyActionResult.Error -> {
                     _uiState.value = _uiState.value.copy(isActionLoading = false)
-                    _messages.emit(result.message)
+                    _messages.emit(
+                        result.error.toUserMessage(context, R.string.error_join_family_format)
+                    )
                 }
             }
         }
@@ -100,7 +109,9 @@ class FamilyDetailViewModel @Inject constructor(
                 }
                 is FamilyActionResult.Error -> {
                     _uiState.value = _uiState.value.copy(isActionLoading = false)
-                    _messages.emit(result.message)
+                    _messages.emit(
+                        result.error.toUserMessage(context, R.string.error_leave_family_format)
+                    )
                 }
             }
         }

@@ -16,12 +16,12 @@ interface IFamilyDetailRepository {
 
 sealed interface FamilyDetailResult {
     data class Success(val family: FamilyDetail) : FamilyDetailResult
-    data class Error(val message: String) : FamilyDetailResult
+    data class Error(val error: AppError) : FamilyDetailResult
 }
 
 sealed interface FamilyActionResult {
     data object Success : FamilyActionResult
-    data class Error(val message: String) : FamilyActionResult
+    data class Error(val error: AppError) : FamilyActionResult
 }
 
 class FamilyDetailRepository @Inject constructor(
@@ -31,7 +31,7 @@ class FamilyDetailRepository @Inject constructor(
 
     override suspend fun getFamilyDetail(familyId: Int): FamilyDetailResult {
         if (!deviceStatusRepository.isOnline()) {
-            return FamilyDetailResult.Error(NO_INTERNET_MESSAGE)
+            return FamilyDetailResult.Error(AppError.Offline)
         }
 
         return try {
@@ -41,20 +41,19 @@ class FamilyDetailRepository @Inject constructor(
                 if (detail != null) {
                     FamilyDetailResult.Success(detail.toModel())
                 } else {
-                    FamilyDetailResult.Error("Failed to load family detail: Empty response body")
+                    FamilyDetailResult.Error(AppError.EmptyResponse)
                 }
             } else {
-                val message = response.message().takeIf { it.isNotBlank() } ?: "HTTP ${response.code()}"
-                FamilyDetailResult.Error("Failed to load family detail: $message")
+                FamilyDetailResult.Error(response.toHttpError())
             }
         } catch (e: Exception) {
-            FamilyDetailResult.Error("Failed to load family detail: ${e.localizedMessage ?: "Unknown error"}")
+            FamilyDetailResult.Error(AppError.Unknown(e.localizedMessage))
         }
     }
 
     override suspend fun joinFamily(familyId: Int, familyCode: String): FamilyActionResult {
         if (!deviceStatusRepository.isOnline()) {
-            return FamilyActionResult.Error(NO_INTERNET_MESSAGE)
+            return FamilyActionResult.Error(AppError.Offline)
         }
 
         return try {
@@ -67,17 +66,16 @@ class FamilyDetailRepository @Inject constructor(
             if (response.isSuccessful && response.body()?.data?.joined == true) {
                 FamilyActionResult.Success
             } else {
-                val message = response.message().takeIf { it.isNotBlank() } ?: "HTTP ${response.code()}"
-                FamilyActionResult.Error("Failed to join family: $message")
+                FamilyActionResult.Error(response.toHttpError())
             }
         } catch (e: Exception) {
-            FamilyActionResult.Error("Failed to join family: ${e.localizedMessage ?: "Unknown error"}")
+            FamilyActionResult.Error(AppError.Unknown(e.localizedMessage))
         }
     }
 
     override suspend fun leaveFamily(familyId: Int): FamilyActionResult {
         if (!deviceStatusRepository.isOnline()) {
-            return FamilyActionResult.Error(NO_INTERNET_MESSAGE)
+            return FamilyActionResult.Error(AppError.Offline)
         }
 
         return try {
@@ -87,11 +85,10 @@ class FamilyDetailRepository @Inject constructor(
             if (response.isSuccessful && response.body()?.data?.left == true) {
                 FamilyActionResult.Success
             } else {
-                val message = response.message().takeIf { it.isNotBlank() } ?: "HTTP ${response.code()}"
-                FamilyActionResult.Error("Failed to leave family: $message")
+                FamilyActionResult.Error(response.toHttpError())
             }
         } catch (e: Exception) {
-            FamilyActionResult.Error("Failed to leave family: ${e.localizedMessage ?: "Unknown error"}")
+            FamilyActionResult.Error(AppError.Unknown(e.localizedMessage))
         }
     }
 }

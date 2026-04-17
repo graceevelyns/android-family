@@ -11,7 +11,7 @@ interface IAuthRepository {
 
 sealed interface LoginResult {
     data object Success : LoginResult
-    data class Error(val message: String) : LoginResult
+    data class Error(val error: AppError) : LoginResult
 }
 
 class AuthRepository @Inject constructor(
@@ -21,7 +21,7 @@ class AuthRepository @Inject constructor(
 ) : IAuthRepository {
     override suspend fun login(email: String, password: String): LoginResult {
         if (!deviceStatusRepository.isOnline()) {
-            return LoginResult.Error(NO_INTERNET_MESSAGE)
+            return LoginResult.Error(AppError.Offline)
         }
 
         return try {
@@ -32,13 +32,13 @@ class AuthRepository @Inject constructor(
                     dataStoreManager.saveToken(loginData.token)
                     LoginResult.Success
                 } else {
-                    LoginResult.Error("Login failed: Empty response body")
+                    LoginResult.Error(AppError.EmptyResponse)
                 }
             } else {
-                LoginResult.Error("Login failed: ${response.message()}")
+                LoginResult.Error(response.toHttpError())
             }
         } catch (e: Exception) {
-            LoginResult.Error("An error occurred: ${e.localizedMessage ?: "Unknown error"}")
+            LoginResult.Error(AppError.Unknown(e.localizedMessage))
         }
     }
 }

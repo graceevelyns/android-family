@@ -25,22 +25,22 @@ interface IFamiliesRepository {
 
 sealed interface FamiliesLoadResult {
     data class Success(val families: List<FamilyListItem>) : FamiliesLoadResult
-    data class Error(val message: String) : FamiliesLoadResult
+    data class Error(val error: AppError) : FamiliesLoadResult
 }
 
 sealed interface DiscoverFamiliesLoadResult {
     data class Success(val families: List<DiscoverFamilyResponse>) : DiscoverFamiliesLoadResult
-    data class Error(val message: String) : DiscoverFamiliesLoadResult
+    data class Error(val error: AppError) : DiscoverFamiliesLoadResult
 }
 
 sealed interface MyFamiliesLoadResult {
     data class Success(val families: List<MyFamilyResponse>) : MyFamiliesLoadResult
-    data class Error(val message: String) : MyFamiliesLoadResult
+    data class Error(val error: AppError) : MyFamiliesLoadResult
 }
 
 sealed interface CreateFamilyResult {
     data class Success(val family: FamilyDetailResponse) : CreateFamilyResult
-    data class Error(val message: String) : CreateFamilyResult
+    data class Error(val error: AppError) : CreateFamilyResult
 }
 
 class FamiliesRepository @Inject constructor(
@@ -51,7 +51,7 @@ class FamiliesRepository @Inject constructor(
 
     override suspend fun getAllFamilies(): FamiliesLoadResult {
         if (!deviceStatusRepository.isOnline()) {
-            return FamiliesLoadResult.Error(NO_INTERNET_MESSAGE)
+            return FamiliesLoadResult.Error(AppError.Offline)
         }
 
         return try {
@@ -61,19 +61,19 @@ class FamiliesRepository @Inject constructor(
                 if (families != null) {
                     FamiliesLoadResult.Success(families)
                 } else {
-                    FamiliesLoadResult.Error("Failed to load families: Empty response body")
+                    FamiliesLoadResult.Error(AppError.EmptyResponse)
                 }
             } else {
-                FamiliesLoadResult.Error(response.toReadableMessage("Failed to load families"))
+                FamiliesLoadResult.Error(response.toHttpError())
             }
         } catch (e: Exception) {
-            FamiliesLoadResult.Error("Failed to load families: ${e.localizedMessage ?: "Unknown error"}")
+            FamiliesLoadResult.Error(AppError.Unknown(e.localizedMessage))
         }
     }
 
     override suspend fun getMyFamilies(): FamiliesLoadResult {
         if (!deviceStatusRepository.isOnline()) {
-            return FamiliesLoadResult.Error(NO_INTERNET_MESSAGE)
+            return FamiliesLoadResult.Error(AppError.Offline)
         }
 
         return try {
@@ -83,19 +83,19 @@ class FamiliesRepository @Inject constructor(
                 if (families != null) {
                     FamiliesLoadResult.Success(families)
                 } else {
-                    FamiliesLoadResult.Error("Failed to load my families: Empty response body")
+                    FamiliesLoadResult.Error(AppError.EmptyResponse)
                 }
             } else {
-                FamiliesLoadResult.Error(response.toReadableMessage("Failed to load my families"))
+                FamiliesLoadResult.Error(response.toHttpError())
             }
         } catch (e: Exception) {
-            FamiliesLoadResult.Error("Failed to load my families: ${e.localizedMessage ?: "Unknown error"}")
+            FamiliesLoadResult.Error(AppError.Unknown(e.localizedMessage))
         }
     }
 
     override suspend fun getMyFamiliesFull(): MyFamiliesLoadResult {
         if (!deviceStatusRepository.isOnline()) {
-            return MyFamiliesLoadResult.Error(NO_INTERNET_MESSAGE)
+            return MyFamiliesLoadResult.Error(AppError.Offline)
         }
 
         return try {
@@ -105,19 +105,19 @@ class FamiliesRepository @Inject constructor(
                 if (families != null) {
                     MyFamiliesLoadResult.Success(families)
                 } else {
-                    MyFamiliesLoadResult.Error("Failed to load my families: Empty response body")
+                    MyFamiliesLoadResult.Error(AppError.EmptyResponse)
                 }
             } else {
-                MyFamiliesLoadResult.Error(response.toReadableMessage("Failed to load my families"))
+                MyFamiliesLoadResult.Error(response.toHttpError())
             }
         } catch (e: Exception) {
-            MyFamiliesLoadResult.Error("Failed to load my families: ${e.localizedMessage ?: "Unknown error"}")
+            MyFamiliesLoadResult.Error(AppError.Unknown(e.localizedMessage))
         }
     }
 
     override suspend fun getDiscoverFamilies(): DiscoverFamiliesLoadResult {
         if (!deviceStatusRepository.isOnline()) {
-            return DiscoverFamiliesLoadResult.Error(NO_INTERNET_MESSAGE)
+            return DiscoverFamiliesLoadResult.Error(AppError.Offline)
         }
 
         return try {
@@ -127,13 +127,13 @@ class FamiliesRepository @Inject constructor(
                 if (families != null) {
                     DiscoverFamiliesLoadResult.Success(families)
                 } else {
-                    DiscoverFamiliesLoadResult.Error("Failed to load discover families: Empty response body")
+                    DiscoverFamiliesLoadResult.Error(AppError.EmptyResponse)
                 }
             } else {
-                DiscoverFamiliesLoadResult.Error(response.toReadableMessage("Failed to load discover families"))
+                DiscoverFamiliesLoadResult.Error(response.toHttpError())
             }
         } catch (e: Exception) {
-            DiscoverFamiliesLoadResult.Error("Failed to load discover families: ${e.localizedMessage ?: "Unknown error"}")
+            DiscoverFamiliesLoadResult.Error(AppError.Unknown(e.localizedMessage))
         }
     }
 
@@ -151,7 +151,7 @@ class FamiliesRepository @Inject constructor(
 
     override suspend fun createFamily(name: String, iconUrl: String): CreateFamilyResult {
         if (!deviceStatusRepository.isOnline()) {
-            return CreateFamilyResult.Error(NO_INTERNET_MESSAGE)
+            return CreateFamilyResult.Error(AppError.Offline)
         }
 
         return try {
@@ -162,13 +162,13 @@ class FamiliesRepository @Inject constructor(
                 if (data != null) {
                     CreateFamilyResult.Success(data)
                 } else {
-                    CreateFamilyResult.Error("Failed to create family: Empty response body")
+                    CreateFamilyResult.Error(AppError.EmptyResponse)
                 }
             } else {
-                CreateFamilyResult.Error(response.toReadableMessage("Failed to create family"))
+                CreateFamilyResult.Error(response.toHttpError())
             }
         } catch (e: Exception) {
-            CreateFamilyResult.Error("Failed to create family: ${e.localizedMessage ?: "Unknown error"}")
+            CreateFamilyResult.Error(AppError.Unknown(e.localizedMessage))
         }
     }
 }
@@ -187,9 +187,4 @@ private fun MyFamilyResponse.toModel(): FamilyListItem {
         name = name,
         iconUrl = iconUrl
     )
-}
-
-private fun retrofit2.Response<*>.toReadableMessage(prefix: String): String {
-    val suffix = message().takeIf { it.isNotBlank() } ?: "HTTP ${code()}"
-    return "$prefix: $suffix"
 }
