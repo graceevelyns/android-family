@@ -1,11 +1,17 @@
 package com.example.nimons360
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +36,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.nimons360.service.LiveTrackingForegroundService
 import com.example.nimons360.data.auth.SessionManager
 import com.example.nimons360.ui.auth.LoginActivity
 import com.example.nimons360.ui.components.BottomNavDestination
@@ -50,16 +57,59 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var sessionManager: SessionManager
 
+    private val requestTrackingPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val hasLocation = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+
+        if (hasLocation) {
+            startLiveTrackingService()
+        } else {
+            Toast.makeText(this, "Location permission is needed for live tracking", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         observeSessionExpiry()
+        requestTrackingPermissionsIfNeeded()
 
         setContent {
             Nimons360Theme {
                 MainScreen(supportFragmentManager)
             }
         }
+    }
+
+    private fun requestTrackingPermissionsIfNeeded() {
+        if (hasLocationPermission()) {
+            startLiveTrackingService()
+            return
+        }
+
+        val permissions = mutableListOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        )
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permissions += Manifest.permission.POST_NOTIFICATIONS
+        }
+
+        requestTrackingPermissionLauncher.launch(permissions.toTypedArray())
+    }
+
+    private fun hasLocationPermission(): Boolean {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun startLiveTrackingService() {
+        LiveTrackingForegroundService.start(this)
     }
 
     private fun observeSessionExpiry() {
@@ -166,11 +216,11 @@ private fun MainScreen(fragmentManager: FragmentManager) {
                             launchSingleTop = true
                         }
                     },
-                    onAddFamilyClick = {
-                        navController.navigate(MainRoutes.CREATE_FAMILY) {
-                            launchSingleTop = true
-                        }
-                    }
+//                    onAddFamilyClick = {
+//                        navController.navigate(MainRoutes.CREATE_FAMILY) {
+//                            launchSingleTop = true
+//                        }
+//                    }
                 )
             }
             composable(MainRoutes.CREATE_FAMILY) {

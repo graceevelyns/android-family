@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Looper
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.awaitClose
@@ -56,7 +57,8 @@ class LocationRepository @Inject constructor(
                 provider,
                 1000L,
                 1f,
-                listener
+                listener,
+                Looper.getMainLooper()
             )
         }
 

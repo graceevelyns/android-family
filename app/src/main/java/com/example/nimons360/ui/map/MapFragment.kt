@@ -1,17 +1,20 @@
 package com.example.nimons360.ui.map
 
 import android.Manifest
+import android.content.res.ColorStateList
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.core.content.res.ResourcesCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.viewModels
+import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -28,11 +31,13 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
+import java.util.Locale
 
 @AndroidEntryPoint
 class MapFragment : Fragment() {
@@ -40,8 +45,9 @@ class MapFragment : Fragment() {
     private var _binding: FragmentMapBinding? = null
     private val binding get() = _binding!!
 
-    private val viewModel: MapViewModel by viewModels()
+    private val viewModel: MapViewModel by activityViewModels()
     private lateinit var mapLibre: MapLibreMap
+    private var selectedMemberId: Int? = null
 
     private var hasCenteredOnUserLocation = false
 
@@ -86,13 +92,33 @@ class MapFragment : Fragment() {
                 map.addOnMapClickListener { pointLatLng ->
                     val screenPoint = map.projection.toScreenLocation(pointLatLng)
 
-                    val features = map.queryRenderedFeatures(
+                    val memberFeatures = map.queryRenderedFeatures(
+                        screenPoint,
+                        MEMBERS_LAYER_ID,
+                        MEMBERS_CIRCLE_LAYER_ID
+                    )
+
+                    if (memberFeatures.isNotEmpty()) {
+                        selectedMemberId = runCatching {
+                            memberFeatures.first().getNumberProperty(PROP_USER_ID).toInt()
+                        }.getOrNull()
+                        renderBottomSheetInfo(viewModel.mapState.value)
+                        bottomSheetView.visibility = View.VISIBLE
+                        bottomSheetView.post {
+                            behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                        }
+                        return@addOnMapClickListener true
+                    }
+
+                    val selfFeatures = map.queryRenderedFeatures(
                         screenPoint,
                         ICON_LAYER_ID,
                         BG_LAYER_ID
                     )
 
-                    if (features.isNotEmpty()) {
+                    if (selfFeatures.isNotEmpty()) {
+                        selectedMemberId = null
+                        renderBottomSheetInfo(viewModel.mapState.value)
                         bottomSheetView.visibility = View.VISIBLE
                         bottomSheetView.post {
                             behavior.state = BottomSheetBehavior.STATE_EXPANDED
@@ -177,20 +203,30 @@ class MapFragment : Fragment() {
                 viewModel.mapState.collect { state ->
                     renderBottomSheetInfo(state)
 
-                    val location = state.location
-                    val heading = state.heading
-
-                    if (location == null || !::mapLibre.isInitialized) {
-                        return@collect
-                    }
+                    if (!::mapLibre.isInitialized) return@collect
 
                     val style = mapLibre.style ?: return@collect
+
+                    val activeMembersSource = style.getSourceAs<GeoJsonSource>(MEMBERS_SOURCE_ID)
+                    if (activeMembersSource != null) {
+                        val memberFeatures = state.activeMembers.map { member ->
+                            Feature.fromGeometry(
+                                Point.fromLngLat(member.longitude, member.latitude)
+                            ).apply {
+                                addNumberProperty(PROP_USER_ID, member.userId)
+                                addStringProperty("initial", getInitial(member.fullName))
+                                addStringProperty("color", getMemberColor(member.userId))
+                            }
+                        }
+                        activeMembersSource.setGeoJson(FeatureCollection.fromFeatures(memberFeatures))
+                    }
+
+                    val location = state.location ?: return@collect
                     val source = style.getSourceAs<GeoJsonSource>(SOURCE_ID) ?: return@collect
-                    val point = Point.fromLngLat(location.longitude, location.latitude)
-                    val feature = Feature.fromGeometry(point)
-
-                    feature.addNumberProperty("heading", heading)
-
+                    val feature = Feature.fromGeometry(
+                        Point.fromLngLat(location.longitude, location.latitude)
+                    )
+                    feature.addNumberProperty("heading", state.heading)
                     source.setGeoJson(FeatureCollection.fromFeature(feature))
 
                     if (!hasCenteredOnUserLocation) {
@@ -204,6 +240,43 @@ class MapFragment : Fragment() {
     }
 
     private fun renderBottomSheetInfo(state: com.example.nimons360.viewmodel.UserMapState) {
+        val selectedMember = selectedMemberId?.let { memberId ->
+            state.activeMembers.firstOrNull { it.userId == memberId }
+        }
+
+        if (selectedMember != null) {
+            binding.persistentBottomSheet.profileName.text = selectedMember.fullName
+            binding.persistentBottomSheet.profileEmail.text = selectedMember.email
+            binding.persistentBottomSheet.profileImage.text = getInitial(selectedMember.fullName)
+            val memberBg = ResourcesCompat.getDrawable(
+                resources,
+                R.drawable.bg_circle_avatar,
+                requireContext().theme
+            )?.mutate()
+            binding.persistentBottomSheet.profileImage.background = memberBg
+            binding.persistentBottomSheet.profileImage.backgroundTintList = ColorStateList.valueOf(
+                Color.parseColor(getMemberColor(selectedMember.userId))
+            )
+            binding.persistentBottomSheet.batteryValueText.text = "${selectedMember.batteryLevel}%"
+            binding.persistentBottomSheet.locationValueText.text = String.format(
+                Locale.US,
+                "%.5f, %.5f",
+                selectedMember.latitude,
+                selectedMember.longitude
+            )
+            binding.persistentBottomSheet.networkValueText.text = selectedMember.internetStatus
+            return
+        }
+
+        binding.persistentBottomSheet.profileName.text = state.currentUserName
+        binding.persistentBottomSheet.profileEmail.text = state.currentUserEmail
+        binding.persistentBottomSheet.profileImage.text = getInitial(state.currentUserName)
+        binding.persistentBottomSheet.profileImage.background = ResourcesCompat.getDrawable(
+            resources,
+            R.drawable.bg_circle_blue,
+            requireContext().theme
+        )?.mutate()
+        binding.persistentBottomSheet.profileImage.backgroundTintList = null
         binding.persistentBottomSheet.batteryValueText.text = state.batteryInfo
         binding.persistentBottomSheet.locationValueText.text = state.locationInfo
         binding.persistentBottomSheet.networkValueText.text = state.networkInfo
@@ -214,6 +287,7 @@ class MapFragment : Fragment() {
         style.addImage(ICON_PIN_BG_ID, BitmapFactory.decodeResource(resources, R.drawable.self_pin))
 
         style.addSource(GeoJsonSource(SOURCE_ID))
+        style.addSource(GeoJsonSource(MEMBERS_SOURCE_ID))
 
         val bgLayer = SymbolLayer(BG_LAYER_ID, SOURCE_ID)
             .withProperties(
@@ -233,6 +307,35 @@ class MapFragment : Fragment() {
                 PropertyFactory.iconIgnorePlacement(true)
             )
         style.addLayer(iconLayer)
+
+        val membersCircleLayer = CircleLayer(MEMBERS_CIRCLE_LAYER_ID, MEMBERS_SOURCE_ID)
+            .withProperties(
+                PropertyFactory.circleRadius(14f),
+                PropertyFactory.circleColor(Expression.get("color")),
+                PropertyFactory.circleStrokeColor(Color.WHITE),
+                PropertyFactory.circleStrokeWidth(2f)
+            )
+        style.addLayer(membersCircleLayer)
+
+        val membersLayer = SymbolLayer(MEMBERS_LAYER_ID, MEMBERS_SOURCE_ID)
+            .withProperties(
+                PropertyFactory.textField(Expression.get("initial")),
+                PropertyFactory.textColor(Color.WHITE),
+                PropertyFactory.textSize(12f),
+                PropertyFactory.iconAllowOverlap(true),
+                PropertyFactory.iconIgnorePlacement(true),
+                PropertyFactory.textAllowOverlap(true),
+                PropertyFactory.textIgnorePlacement(true)
+            )
+        style.addLayer(membersLayer)
+    }
+
+    private fun getInitial(fullName: String): String {
+        return fullName.trim().firstOrNull()?.uppercase() ?: "?"
+    }
+
+    private fun getMemberColor(userId: Int): String {
+        return MEMBER_COLORS[(userId and Int.MAX_VALUE) % MEMBER_COLORS.size]
     }
 
     private fun moveCameraToInitialLocation() {
@@ -267,7 +370,6 @@ class MapFragment : Fragment() {
 
     override fun onStop() {
         _binding?.mapView?.onStop()
-        viewModel.stopTracking()
         super.onStop()
     }
 
@@ -294,8 +396,23 @@ class MapFragment : Fragment() {
         private const val SOURCE_ID = "my-data"
         private const val BG_LAYER_ID = "my-loc-bg-layer"
         private const val ICON_LAYER_ID = "my-loc-icon-layer"
+        private const val MEMBERS_SOURCE_ID = "members-data"
+        private const val MEMBERS_CIRCLE_LAYER_ID = "members-circle-layer"
+        private const val MEMBERS_LAYER_ID = "members-icon-layer"
         private const val ICON_USER_ID = "icon-user"
         private const val ICON_PIN_BG_ID = "icon-pin-bg"
+        private const val PROP_USER_ID = "userId"
+
+        private val MEMBER_COLORS = listOf(
+            "#EF4444",
+            "#F97316",
+            "#EAB308",
+            "#22C55E",
+            "#06B6D4",
+            "#3B82F6",
+            "#8B5CF6",
+            "#EC4899"
+        )
 
         // Fallback
         private val DEFAULT_INDONESIA_LOCATION = LatLng(-2.5489, 118.0149)

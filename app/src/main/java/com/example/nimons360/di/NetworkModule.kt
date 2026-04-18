@@ -3,6 +3,9 @@ package com.example.nimons360.di
 import com.example.nimons360.BuildConfig
 import com.example.nimons360.data.api.ApiService
 import com.example.nimons360.data.api.AuthInterceptor
+import com.example.nimons360.data.ws.ILiveTrackingWebSocketClient
+import com.example.nimons360.data.ws.LiveTrackingWebSocketClient
+import com.google.gson.Gson
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -17,6 +20,12 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
+
+    @Provides
+    @Singleton
+    fun provideGson(): Gson {
+        return Gson()
+    }
 
     @Provides
     @Singleton
@@ -42,12 +51,20 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideRetrofit(okHttpClient: OkHttpClient): Retrofit {
+    fun provideRetrofit(okHttpClient: OkHttpClient, gson: Gson): Retrofit {
         return Retrofit.Builder()
             .baseUrl("https://mad.labpro.hmif.dev/")
             .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(GsonConverterFactory.create(gson))
             .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideLiveTrackingWebSocketClient(
+        okHttpClient: OkHttpClient
+    ): ILiveTrackingWebSocketClient {
+        return LiveTrackingWebSocketClient(okHttpClient)
     }
 
     @Provides
