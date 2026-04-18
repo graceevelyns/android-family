@@ -516,8 +516,8 @@ private fun String.toFamilyIconRes(fallbackId: Int): Int {
         "family_icon_4.png" -> R.drawable.family_icon_4
         "family_icon_5.png" -> R.drawable.family_icon_5
         "family_icon_6.png" -> R.drawable.family_icon_6
-        "family-icon-7.png" -> R.drawable.family_icon_7
-        "family-icon-8.png" -> R.drawable.family_icon_8
+        "family_icon_7.png" -> R.drawable.family_icon_7
+        "family_icon_8.png" -> R.drawable.family_icon_8
         else -> fallbackFamilyIconRes(fallbackId)
     }
 }

@@ -40,7 +40,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -139,54 +138,59 @@ fun HomeScreen(
                 )
                 HorizontalDivider(color = Color(0xFFCAC4D0), thickness = 1.dp)
             }
-        },
-        floatingActionButton = {
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = innerPadding.calculateTopPadding())
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Spacer(modifier = Modifier.height(24.dp))
+                HomeSectionLabel(text = stringResource(id = R.string.my_families))
+                Spacer(modifier = Modifier.height(16.dp))
+
+                when (val state = myFamiliesState) {
+                    is HomeState.Loading -> HomeLoadingState()
+                    is HomeState.Success -> MyFamiliesList(
+                        families = state.data,
+                        onFamilyClick = onFamilyClick
+                    )
+                    is HomeState.Error -> HomeErrorState(message = state.message)
+                }
+
+                Spacer(modifier = Modifier.height(32.dp))
+                HomeSectionLabel(text = stringResource(id = R.string.discover_families))
+                Spacer(modifier = Modifier.height(16.dp))
+
+                when (val state = discoverFamiliesState) {
+                    is HomeState.Loading -> HomeLoadingState()
+                    is HomeState.Success -> DiscoverFamiliesList(
+                        families = state.data,
+                        onFamilyClick = onFamilyClick
+                    )
+                    is HomeState.Error -> HomeErrorState(message = state.message)
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
             FloatingActionButton(
                 onClick = onAddFamilyClick,
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.primary,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
-                    .padding(bottom = 0.dp, end = 0.dp)
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 12.dp, bottom = 12.dp)
                     .size(56.dp)
             ) {
                 PlusIcon(modifier = Modifier.size(24.dp))
             }
-        }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
-                .verticalScroll(rememberScrollState())
-        ) {
-            Spacer(modifier = Modifier.height(24.dp))
-            HomeSectionLabel(text = stringResource(id = R.string.my_families))
-            Spacer(modifier = Modifier.height(16.dp))
-
-            when (val state = myFamiliesState) {
-                is HomeState.Loading -> HomeLoadingState()
-                is HomeState.Success -> MyFamiliesList(
-                    families = state.data,
-                    onFamilyClick = onFamilyClick
-                )
-                is HomeState.Error -> HomeErrorState(message = state.message)
-            }
-
-            Spacer(modifier = Modifier.height(32.dp))
-            HomeSectionLabel(text = stringResource(id = R.string.discover_families))
-            Spacer(modifier = Modifier.height(16.dp))
-
-            when (val state = discoverFamiliesState) {
-                is HomeState.Loading -> HomeLoadingState()
-                is HomeState.Success -> DiscoverFamiliesList(
-                    families = state.data,
-                    onFamilyClick = onFamilyClick
-                )
-                is HomeState.Error -> HomeErrorState(message = state.message)
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
@@ -452,7 +456,7 @@ private fun String.toFamilyIconRes(fallbackId: Int): Int {
 
 @DrawableRes
 private fun fallbackFamilyIconRes(fallbackId: Int): Int {
-    return when ((fallbackId % 7).let { if (it == 0) 7 else it }) {
+    return when ((fallbackId % 8).let { if (it == 0) 8 else it }) {
         1 -> R.drawable.family_icon_1
         2 -> R.drawable.family_icon_2
         3 -> R.drawable.family_icon_3
