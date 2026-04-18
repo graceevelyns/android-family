@@ -5,8 +5,10 @@ import com.example.nimons360.data.repository.CompassRepository
 import com.example.nimons360.data.repository.DeviceStatusRepository
 import com.example.nimons360.data.repository.ICompassRepository
 import com.example.nimons360.data.repository.IDeviceStatusRepository
+import com.example.nimons360.data.repository.ILiveTrackingRepository
 import com.example.nimons360.data.repository.ILocationRepository
 import com.example.nimons360.data.repository.LocationRepository
+import com.example.nimons360.data.repository.LiveTrackingRepository
 import com.example.nimons360.data.repository.FamilyDetailRepository
 import com.example.nimons360.data.repository.FamiliesRepository
 import com.example.nimons360.data.repository.IAuthRepository
@@ -39,7 +41,11 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindDeviceStatusRepository(impl: DeviceStatusRepository): IDeviceStatusRepository
-  
+
+    @Binds
+    @Singleton
+    abstract fun bindLiveTrackingRepository(impl: LiveTrackingRepository): ILiveTrackingRepository
+
     @Binds
     @Singleton
     abstract fun bindFamiliesRepository(impl: FamiliesRepository): IFamiliesRepository

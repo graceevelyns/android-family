@@ -15,6 +15,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.example.nimons360.databinding.BottomSheetEditNameBinding
 import com.example.nimons360.databinding.DialogSignOutBinding
 import com.example.nimons360.databinding.FragmentProfileBinding
+import com.example.nimons360.service.LiveTrackingForegroundService
 import com.example.nimons360.ui.auth.LoginActivity
 import com.example.nimons360.viewmodel.ProfileState
 import com.example.nimons360.viewmodel.ProfileViewModel
@@ -117,12 +118,14 @@ class ProfileFragment : Fragment() {
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
 
         dialogBinding.btnConfirmSignOut.setOnClickListener {
-            viewModel.signOut()
-            val intent = Intent(requireContext(), LoginActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            viewModel.signOut {
+                LiveTrackingForegroundService.stop(requireContext())
+                val intent = Intent(requireContext(), LoginActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                }
+                startActivity(intent)
+                dialog.dismiss()
             }
-            startActivity(intent)
-            dialog.dismiss()
         }
 
         dialogBinding.btnCancel.setOnClickListener {

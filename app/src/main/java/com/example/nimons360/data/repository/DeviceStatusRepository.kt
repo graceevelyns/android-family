@@ -18,6 +18,7 @@ import javax.inject.Inject
 
 interface IDeviceStatusRepository {
     fun getBatteryLevelUpdates(): Flow<Int>
+    fun getChargingStateUpdates(): Flow<Boolean>
     fun getNetworkTypeUpdates(): Flow<String>
     fun observeIsOnline(): Flow<Boolean>
     fun isOnline(): Boolean
@@ -102,6 +103,29 @@ class DeviceStatusRepository @Inject constructor(
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobile"
             else -> "Online"
+        }
+    }
+
+    override fun getChargingStateUpdates(): Flow<Boolean> = callbackFlow {
+        fun emitChargingState(intent: Intent?) {
+            val status = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+            val isCharging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                status == BatteryManager.BATTERY_STATUS_FULL
+            trySend(isCharging)
+        }
+
+        val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                emitChargingState(intent)
+            }
+        }
+
+        val stickyIntent = context.registerReceiver(receiver, filter)
+        emitChargingState(stickyIntent)
+
+        awaitClose {
+            runCatching { context.unregisterReceiver(receiver) }
         }
     }
 }
