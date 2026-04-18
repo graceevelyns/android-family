@@ -30,7 +30,7 @@
                 android:padding="14dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/logo2"
-                android:contentDescription="@string/app_name" />
+                android:contentDescription="@string/app_logo" />
         </com.google.android.material.card.MaterialCardView>
 
         <TextView
@@ -47,7 +47,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/login_tagline"
-            android:textColor="@color/text_secondary"
+            android:textColor="@color/text_tertiary"
             android:textSize="18sp" />
 
         <com.google.android.material.textfield.TextInputLayout
@@ -57,14 +57,22 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="52dp"
             android:hint="@string/email_address"
-            app:startIconDrawable="@drawable/ic_email_24">
+            android:textColorHint="@color/text_primary"
+            app:boxBackgroundColor="@color/white"
+            app:hintTextColor="@color/primary_blue_dark"
+            app:boxStrokeColor="@color/primary_blue_dark"
+            app:startIconDrawable="@drawable/ic_email_24"
+            app:startIconContentDescription="@string/email_address"
+            app:startIconTint="@color/text_primary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etEmail"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textEmailAddress"
-                android:maxLines="1" />
+                android:maxLines="1"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_primary" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.textfield.TextInputLayout
@@ -74,22 +82,32 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:hint="@string/password"
+            android:textColorHint="@color/text_primary"
+            app:boxBackgroundColor="@color/white"
+            app:hintTextColor="@color/primary_blue_dark"
+            app:boxStrokeColor="@color/primary_blue_dark"
             app:endIconMode="password_toggle"
-            app:startIconDrawable="@drawable/ic_lock_24">
+            app:endIconTint="@color/text_primary"
+            app:startIconDrawable="@drawable/ic_lock_24"
+            app:startIconContentDescription="@string/password"
+            app:startIconTint="@color/text_primary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etPassword"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="textPassword"
-                android:maxLines="1" />
+                android:maxLines="1"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_primary" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLogin"
             style="@style/Widget.Material3.Button"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
             android:layout_marginTop="16dp"
             android:text="@string/sign_in"
             android:textAllCaps="false"
