@@ -3,9 +3,12 @@ package com.example.nimons360.viewmodel
 import android.location.Location
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.nimons360.data.api.dto.ProfileResponse
 import com.example.nimons360.data.repository.ICompassRepository
 import com.example.nimons360.data.repository.IDeviceStatusRepository
 import com.example.nimons360.data.repository.ILocationRepository
+import com.example.nimons360.data.repository.IProfileRepository
+import com.example.nimons360.data.repository.ProfileResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,14 +23,16 @@ data class UserMapState(
     val heading: Float = 0f,
     val batteryInfo: String = "-",
     val locationInfo: String = "-",
-    val networkInfo: String = "Offline"
+    val networkInfo: String = "Offline",
+    val profile: ProfileResponse? = null
 )
 
 @HiltViewModel
 class MapViewModel @Inject constructor(
     private val locationRepository: ILocationRepository,
     private val compassRepository: ICompassRepository,
-    private val deviceStatusRepository: IDeviceStatusRepository
+    private val deviceStatusRepository: IDeviceStatusRepository,
+    private val profileRepository: IProfileRepository
 ) : ViewModel() {
 
     private val _mapState = MutableStateFlow(UserMapState())
@@ -43,8 +48,11 @@ class MapViewModel @Inject constructor(
     private var lastBatteryInfo: String = "-"
     private var lastLocationInfo: String = "-"
     private var lastNetworkInfo: String = "Offline"
+    private var currentProfile: ProfileResponse? = null
 
     fun startTracking() {
+        fetchProfile()
+
         if (locationJob != null || headingJob != null || batteryJob != null || networkJob != null) {
             return
         }
@@ -84,6 +92,18 @@ class MapViewModel @Inject constructor(
         }
     }
 
+    private fun fetchProfile() {
+        viewModelScope.launch {
+            when (val result = profileRepository.getProfile()) {
+                is ProfileResult.Success -> {
+                    currentProfile = result.profile
+                    emitMapState()
+                }
+                else -> {}
+            }
+        }
+    }
+
     fun stopTracking() {
         locationJob?.cancel()
         headingJob?.cancel()
@@ -110,7 +130,8 @@ class MapViewModel @Inject constructor(
             heading = lastHeading,
             batteryInfo = lastBatteryInfo,
             locationInfo = lastLocationInfo,
-            networkInfo = lastNetworkInfo
+            networkInfo = lastNetworkInfo,
+            profile = currentProfile
         )
     }
 
