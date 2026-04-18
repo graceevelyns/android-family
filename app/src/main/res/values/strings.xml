@@ -92,4 +92,7 @@
     <string name="error_leave_family_format">Failed to leave family: %1$s</string>
     <string name="error_load_profile_format">Failed to fetch profile: %1$s</string>
     <string name="error_update_profile_format">Update failed: %1$s</string>
+    <string name="sign_out_confirmation">Are you sure you want to sign out?</string>
+    <string name="edit_profile">Edit your profile</string>
+    <string name="nimons360">© Nimons360</string>
 </resources>

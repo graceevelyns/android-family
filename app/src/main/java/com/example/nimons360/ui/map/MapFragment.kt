@@ -204,9 +204,16 @@ class MapFragment : Fragment() {
     }
 
     private fun renderBottomSheetInfo(state: com.example.nimons360.viewmodel.UserMapState) {
-        binding.persistentBottomSheet.batteryValueText.text = state.batteryInfo
-        binding.persistentBottomSheet.locationValueText.text = state.locationInfo
-        binding.persistentBottomSheet.networkValueText.text = state.networkInfo
+        val bottomSheet = binding.persistentBottomSheet
+        bottomSheet.batteryValueText.text = state.batteryInfo
+        bottomSheet.locationValueText.text = state.locationInfo
+        bottomSheet.networkValueText.text = state.networkInfo
+
+        state.profile?.let { profile ->
+            bottomSheet.profileName.text = profile.fullName
+            bottomSheet.profileEmail.text = profile.email
+            bottomSheet.profileImage.text = profile.fullName.take(1).uppercase()
+        }
     }
 
     private fun setupCustomMarker(style: Style) {

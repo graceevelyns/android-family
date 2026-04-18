@@ -54,7 +54,7 @@
 
             <LinearLayout
                 android:id="@+id/batteryInfoContainer"
-                android:layout_width="106dp"
+                android:layout_width="0dp"
                 android:layout_height="70dp"
                 android:orientation="vertical"
                 android:gravity="start"
@@ -63,6 +63,10 @@
                 app:layout_goneMarginTop="14dp"
                 app:layout_constraintTop_toBottomOf="@id/profileBarrier"
                 app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/locationInfoContainer"
+                app:layout_constraintHorizontal_weight="1"
+                android:layout_marginEnd="8dp"
+                android:layout_marginTop="14dp"
                 >
                 <TextView
                     android:layout_width="wrap_content"
@@ -75,7 +79,9 @@
                     android:layout_height="wrap_content"
                     android:text="@string/battery_placeholder"
                     android:textStyle="bold"
-                    android:textSize="13sp"/>
+                    android:textSize="13sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"/>
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -85,16 +91,18 @@
 
             <LinearLayout
                 android:id="@+id/locationInfoContainer"
-                android:layout_width="106dp"
+                android:layout_width="0dp"
                 android:layout_height="70dp"
                 android:orientation="vertical"
                 android:gravity="start"
                 android:padding="10dp"
                 android:background="@drawable/bg_square_rounded_gray"
-                app:layout_goneMarginTop="14dp"
                 app:layout_constraintTop_toBottomOf="@id/profileBarrier"
                 app:layout_constraintStart_toEndOf="@id/batteryInfoContainer"
                 app:layout_constraintEnd_toStartOf="@id/networkInfoContainer"
+                app:layout_constraintHorizontal_weight="1"
+                android:layout_marginEnd="8dp"
+                android:layout_marginTop="14dp"
                 >
                 <TextView
                     android:layout_width="wrap_content"
@@ -103,11 +111,13 @@
                     android:textSize="14sp"/>
                 <TextView
                     android:id="@+id/locationValueText"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/location_placeholder"
                     android:textStyle="bold"
-                    android:textSize="11sp"/>
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"/>
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -117,15 +127,17 @@
 
             <LinearLayout
                 android:id="@+id/networkInfoContainer"
-                android:layout_width="106dp"
+                android:layout_width="0dp"
                 android:layout_height="70dp"
                 android:orientation="vertical"
                 android:gravity="start"
                 android:padding="10dp"
                 android:background="@drawable/bg_square_rounded_gray"
-                app:layout_goneMarginTop="14dp"
                 app:layout_constraintTop_toBottomOf="@id/profileBarrier"
                 app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toEndOf="@id/locationInfoContainer"
+                app:layout_constraintHorizontal_weight="1"
+                android:layout_marginTop="14dp"
                 >
                 <TextView
                     android:layout_width="wrap_content"
@@ -138,7 +150,9 @@
                     android:layout_height="wrap_content"
                     android:text="@string/network_placeholder"
                     android:textStyle="bold"
-                    android:textSize="13sp"/>
+                    android:textSize="13sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"/>
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
