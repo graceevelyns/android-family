@@ -86,9 +86,10 @@ class ProfileViewModel @Inject constructor(
         _updateState.value = UpdateProfileState.Idle
     }
 
-    fun signOut() {
+    fun signOut(onDone: () -> Unit = {}) {
         viewModelScope.launch {
             dataStoreManager.clearToken()
+            onDone()
         }
     }
 }

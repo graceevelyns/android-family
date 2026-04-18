@@ -54,9 +54,6 @@ class LiveTrackingRepository @Inject constructor(
         if (trackingJob != null) return
 
         trackingJob = repositoryScope.launch {
-            val token = dataStoreManager.getToken().firstOrNull().orEmpty()
-            if (token.isBlank()) return@launch
-
             val latestPresence = MutableStateFlow<PresenceUpdateInput?>(null)
 
             coroutineScope {
@@ -68,6 +65,15 @@ class LiveTrackingRepository @Inject constructor(
 
                 launch {
                     while (isActive) {
+                        val token = dataStoreManager.getToken().firstOrNull().orEmpty()
+                            .removePrefix("Bearer ")
+                            .trim()
+                        if (token.isBlank()) {
+                            webSocketClient.disconnect()
+                            delay(RECONNECT_DELAY_MS)
+                            continue
+                        }
+
                         runCatching {
                             webSocketClient.connect(token).collect { socketEvent ->
                                 when (socketEvent) {
