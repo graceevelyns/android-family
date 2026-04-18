@@ -1,9 +1,12 @@
 package com.example.nimons360.viewmodel
 
+import android.content.Context
+import com.example.nimons360.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nimons360.data.repository.IAuthRepository
 import com.example.nimons360.data.repository.LoginResult
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,7 +23,8 @@ sealed class AuthState {
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
-    private val authRepository: IAuthRepository
+    private val authRepository: IAuthRepository,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _loginState = MutableStateFlow<AuthState>(AuthState.Idle)
@@ -40,7 +44,9 @@ class AuthViewModel @Inject constructor(
                     _loginState.value = AuthState.Success
                 }
                 is LoginResult.Error -> {
-                    _loginState.value = AuthState.Error(result.message)
+                    _loginState.value = AuthState.Error(
+                        result.error.toUserMessage(context, R.string.error_login_format)
+                    )
                 }
             }
         }

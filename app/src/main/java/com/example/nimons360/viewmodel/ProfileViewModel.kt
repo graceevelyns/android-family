@@ -1,5 +1,7 @@
 package com.example.nimons360.viewmodel
 
+import android.content.Context
+import com.example.nimons360.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nimons360.data.api.dto.ProfileResponse
@@ -7,6 +9,7 @@ import com.example.nimons360.data.repository.IProfileRepository
 import com.example.nimons360.data.repository.ProfileResult
 import com.example.nimons360.data.repository.UpdateProfileResult
 import com.example.nimons360.data.storage.DataStoreManager
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,7 +34,8 @@ sealed class UpdateProfileState {
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val profileRepository: IProfileRepository,
-    private val dataStoreManager: DataStoreManager
+    private val dataStoreManager: DataStoreManager,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _profileState = MutableStateFlow<ProfileState>(ProfileState.Idle)
@@ -48,7 +52,9 @@ class ProfileViewModel @Inject constructor(
                     _profileState.value = ProfileState.Success(result.profile)
                 }
                 is ProfileResult.Error -> {
-                    _profileState.value = ProfileState.Error(result.message)
+                    _profileState.value = ProfileState.Error(
+                        result.error.toUserMessage(context, R.string.error_load_profile_format)
+                    )
                 }
             }
         }
@@ -68,7 +74,9 @@ class ProfileViewModel @Inject constructor(
                     getProfile()
                 }
                 is UpdateProfileResult.Error -> {
-                    _updateState.value = UpdateProfileState.Error(result.message)
+                    _updateState.value = UpdateProfileState.Error(
+                        result.error.toUserMessage(context, R.string.error_update_profile_format)
+                    )
                 }
             }
         }

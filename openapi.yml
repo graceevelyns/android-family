@@ -1,0 +1,763 @@
+openapi: 3.0.3
+info:
+  title: Nimons360 REST API
+  version: 1.0.0
+  description: >
+    Spesifikasi OpenAPI untuk kontrak REST API Nimons360 berdasarkan requirement
+    yang diberikan.
+
+servers:
+  - url: https://mad.labpro.hmif.dev
+    description: Production example server
+
+tags:
+  - name: Auth
+  - name: Profile
+  - name: Families
+
+paths:
+  /api/login:
+    post:
+      tags:
+        - Auth
+      summary: Login
+      description: >
+        Melakukan autentikasi pengguna menggunakan email dan password, kemudian
+        mengembalikan token JWT yang digunakan untuk mengakses endpoint lain.
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login berhasil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/me:
+    get:
+      tags:
+        - Profile
+      summary: Get User Profile
+      description: Mengambil informasi profil pengguna yang sedang login.
+      operationId: getMyProfile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profil pengguna berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      tags:
+        - Profile
+      summary: Update User Profile
+      description: Memperbarui nama lengkap pengguna yang sedang login.
+      operationId: updateMyProfile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: Profil pengguna berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/families:
+    get:
+      tags:
+        - Families
+      summary: Get All Families
+      description: >
+        Mengambil daftar seluruh family yang tersedia dengan informasi dasar
+        seperti id, nama, dan icon.
+      operationId: getAllFamilies
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Daftar family berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilySummaryListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+        - Families
+      summary: Create a New Family
+      description: >
+        Membuat family baru dengan nama dan icon yang dipilih pengguna.
+        iconUrl yang valid terbatas sesuai spesifikasi sebelumnya.
+      operationId: createFamily
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFamilyRequest'
+      responses:
+        '200':
+          description: Family berhasil dibuat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyDetailMemberResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/me/families:
+    get:
+      tags:
+        - Families
+      summary: Get All My Families
+      description: >
+        Mengambil daftar family yang diikuti oleh pengguna beserta detail anggota
+        dan family code.
+      operationId: getMyFamilies
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Daftar family milik pengguna berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyFamilyListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/families/discover:
+    get:
+      tags:
+        - Families
+      summary: Get 5 Random Families
+      description: >
+        Mengambil 5 family secara acak yang belum diikuti oleh pengguna dengan
+        informasi anggota yang telah disensor.
+      operationId: discoverFamilies
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Daftar family discover berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoverFamilyListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/families/{familyId}:
+    get:
+      tags:
+        - Families
+      summary: Get Family Detail by Family Id
+      description: >
+        Mengambil detail suatu family beserta daftar anggotanya. Informasi yang
+        ditampilkan bergantung pada apakah pengguna merupakan anggota family tersebut.
+      operationId: getFamilyDetail
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          description: ID family yang ingin diambil detailnya
+          schema:
+            type: integer
+            format: int64
+            example: 41
+      responses:
+        '200':
+          description: Detail family berhasil diambil
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/FamilyDetailNonMemberResponse'
+                  - $ref: '#/components/schemas/FamilyDetailMemberResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/families/join:
+    post:
+      tags:
+        - Families
+      summary: Join Family
+      description: >
+        Bergabung ke dalam suatu family dengan menggunakan family ID dan family
+        code yang valid.
+      operationId: joinFamily
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinFamilyRequest'
+      responses:
+        '200':
+          description: Berhasil bergabung ke family
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinFamilyResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/families/leave:
+    post:
+      tags:
+        - Families
+      summary: Leave Family
+      description: Mengeluarkan pengguna dari family yang sedang diikutinya.
+      operationId: leaveFamily
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveFamilyRequest'
+      responses:
+        '200':
+          description: Berhasil keluar dari family
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveFamilyResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    BadRequest:
+      description: Request tidak valid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Token tidak valid atau tidak diberikan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Resource tidak ditemukan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalServerError:
+      description: Kesalahan internal server
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            message:
+              type: string
+              example: Internal server error
+      required:
+        - error
+
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          example: 13522084@std.stei.itb.ac.id
+        password:
+          type: string
+          example: '13522084'
+      required:
+        - email
+        - password
+
+    UpdateProfileRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          example: Dhafin Fawwaz Ikramullah
+      required:
+        - fullName
+
+    CreateFamilyRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: IF3210 Squad
+        iconUrl:
+          type: string
+          format: uri
+          example: https://mad.labpro.hmif.dev/assets/family_icon_1.png
+      required:
+        - name
+        - iconUrl
+
+    JoinFamilyRequest:
+      type: object
+      properties:
+        familyId:
+          type: integer
+          format: int64
+          example: 41
+        familyCode:
+          type: string
+          example: ABC123
+      required:
+        - familyId
+        - familyCode
+
+    LeaveFamilyRequest:
+      type: object
+      properties:
+        familyId:
+          type: integer
+          format: int64
+          example: 41
+      required:
+        - familyId
+
+    BaseUser:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 12
+        nim:
+          type: string
+          example: '13522084'
+        email:
+          type: string
+          format: email
+          example: 13522084@std.stei.itb.ac.id
+        fullName:
+          type: string
+          example: Dhafin Fawwaz Ikramullah
+      required:
+        - id
+        - nim
+        - email
+        - fullName
+
+    UserProfile:
+      allOf:
+        - $ref: '#/components/schemas/BaseUser'
+        - type: object
+          properties:
+            createdAt:
+              type: string
+              format: date-time
+              example: '2026-03-15T10:00:00Z'
+            updatedAt:
+              type: string
+              format: date-time
+              example: '2026-03-15T10:00:00Z'
+          required:
+            - createdAt
+            - updatedAt
+
+    AuthPayload:
+      type: object
+      properties:
+        token:
+          type: string
+          example: jwt
+        expiresAt:
+          type: string
+          format: date-time
+          example: '2026-03-15T10:00:00Z'
+        user:
+          $ref: '#/components/schemas/BaseUser'
+      required:
+        - token
+        - expiresAt
+        - user
+
+    LoginResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AuthPayload'
+      required:
+        - data
+
+    UserProfileResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/UserProfile'
+      required:
+        - data
+
+    FamilySummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 41
+        name:
+          type: string
+          example: IF3210 Squad
+        iconUrl:
+          type: string
+          format: uri
+          example: https://mad.labpro.hmif.dev/assets/family_icon_1.png
+      required:
+        - id
+        - name
+        - iconUrl
+
+    FamilySummaryListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilySummary'
+      required:
+        - data
+
+    FamilyMember:
+      type: object
+      properties:
+        fullName:
+          type: string
+          example: Dewantoro Triatmojo
+        email:
+          type: string
+          format: email
+          example: 13522011@std.stei.itb.ac.id
+      required:
+        - fullName
+        - email
+
+    MaskedFamilyMember:
+      type: object
+      properties:
+        fullName:
+          type: string
+          example: D********* T*********
+        email:
+          type: string
+          example: '********@std.stei.itb.ac.id'
+      required:
+        - fullName
+        - email
+
+    MyFamilyMember:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 12
+        fullName:
+          type: string
+          example: Dhafin Fawwaz Ikramullah
+        email:
+          type: string
+          format: email
+          example: 13522084@std.stei.itb.ac.id
+        joinedAt:
+          type: string
+          format: date-time
+          example: '2026-03-15T10:00:00Z'
+      required:
+        - id
+        - fullName
+        - email
+        - joinedAt
+
+    MyFamily:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 41
+        name:
+          type: string
+          example: IF3210 Squad
+        iconUrl:
+          type: string
+          format: uri
+          example: https://mad.labpro.hmif.dev/assets/family_icon_1.png
+        familyCode:
+          type: string
+          example: ABCDEF
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-03-15T10:00:00Z'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2026-03-15T10:00:00Z'
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyFamilyMember'
+      required:
+        - id
+        - name
+        - iconUrl
+        - familyCode
+        - createdAt
+        - updatedAt
+        - members
+
+    MyFamilyListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyFamily'
+      required:
+        - data
+
+    DiscoverFamily:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 41
+        name:
+          type: string
+          example: IF3210 Squad
+        iconUrl:
+          type: string
+          format: uri
+          example: https://api-host/assets/family_icon_1.png
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-03-15T10:00:00Z'
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaskedFamilyMember'
+      required:
+        - id
+        - name
+        - iconUrl
+        - createdAt
+        - members
+
+    DiscoverFamilyListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiscoverFamily'
+      required:
+        - data
+
+    FamilyDetailNonMember:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 41
+        name:
+          type: string
+          example: IF3210 Squad
+        iconUrl:
+          type: string
+          format: uri
+          example: https://mad.labpro.hmif.dev/assets/family_icon_1.png
+        isMember:
+          type: boolean
+          enum: [false]
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-03-15T10:00:00Z'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2026-03-15T10:00:00Z'
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaskedFamilyMember'
+      required:
+        - id
+        - name
+        - iconUrl
+        - isMember
+        - createdAt
+        - updatedAt
+        - members
+
+    FamilyDetailMember:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 41
+        name:
+          type: string
+          example: IF3210 Squad
+        iconUrl:
+          type: string
+          format: uri
+          example: https://mad.labpro.hmif.dev/assets/family_icon_1.png
+        isMember:
+          type: boolean
+          enum: [true]
+        familyCode:
+          type: string
+          example: ABC123
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-03-15T10:00:00Z'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2026-03-15T10:00:00Z'
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyMember'
+      required:
+        - id
+        - name
+        - iconUrl
+        - isMember
+        - familyCode
+        - createdAt
+        - updatedAt
+        - members
+
+    FamilyDetailNonMemberResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyDetailNonMember'
+      required:
+        - data
+
+    FamilyDetailMemberResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyDetailMember'
+      required:
+        - data
+
+    JoinFamilyResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            joined:
+              type: boolean
+              example: true
+          required:
+            - joined
+      required:
+        - data
+
+    LeaveFamilyResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            left:
+              type: boolean
+              example: true
+          required:
+            - left
+      required:
+        - data

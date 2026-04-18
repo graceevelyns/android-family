@@ -6,18 +6,24 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,8 +41,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.nimons360.R
 import com.example.nimons360.ui.families.components.FamilyCodeCard
@@ -56,6 +64,7 @@ import java.util.Locale
 @Composable
 fun FamilyDetailScreen(
     familyId: Int,
+    onBackClick: () -> Unit,
     viewModel: FamilyDetailViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -114,26 +123,60 @@ fun FamilyDetailScreen(
         )
     }
 
-    when {
-        uiState.isLoading -> FamilyDetailLoadingState()
-        family != null -> FamilyDetailContent(
-            family = family,
-            isActionLoading = uiState.isActionLoading,
-            onCopyFamilyCode = {
-                clipboardManager.setText(AnnotatedString(family.familyCode))
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.family_code_copied),
-                    Toast.LENGTH_SHORT
-                ).show()
-            },
-            onJoinFamilyClick = { showJoinDialog = true },
-            onLeaveFamilyClick = { showLeaveDialog = true }
-        )
-        else -> FamilyDetailErrorState(
-            uiState = uiState,
-            onRetryClick = { viewModel.loadFamilyDetail(familyId = familyId, forceRefresh = true) }
-        )
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp, horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBackClick) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(id = R.string.back),
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = family?.name ?: "",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 20.sp
+                ),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        when {
+            uiState.isLoading -> FamilyDetailLoadingState(modifier = Modifier.weight(1f))
+            family != null -> FamilyDetailContent(
+                modifier = Modifier.weight(1f),
+                family = family,
+                isActionLoading = uiState.isActionLoading,
+                onCopyFamilyCode = {
+                    clipboardManager.setText(AnnotatedString(family.familyCode))
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.family_code_copied),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                },
+                onJoinFamilyClick = { showJoinDialog = true },
+                onLeaveFamilyClick = { showLeaveDialog = true }
+            )
+            else -> FamilyDetailErrorState(
+                modifier = Modifier.weight(1f),
+                uiState = uiState,
+                onRetryClick = { viewModel.loadFamilyDetail(familyId = familyId, forceRefresh = true) }
+            )
+        }
     }
 }
 
@@ -143,12 +186,12 @@ private fun FamilyDetailContent(
     isActionLoading: Boolean,
     onCopyFamilyCode: () -> Unit,
     onJoinFamilyClick: () -> Unit,
-    onLeaveFamilyClick: () -> Unit
+    onLeaveFamilyClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
     ) {
         FamilyDetailHeader(
@@ -225,9 +268,9 @@ private fun FamilyDetailContent(
 }
 
 @Composable
-private fun FamilyDetailLoadingState() {
+private fun FamilyDetailLoadingState(modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center
@@ -250,10 +293,11 @@ private fun FamilyDetailLoadingState() {
 @Composable
 private fun FamilyDetailErrorState(
     uiState: FamilyDetailScreenState,
-    onRetryClick: () -> Unit
+    onRetryClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 24.dp),

@@ -1,12 +1,17 @@
 package com.example.nimons360.viewmodel
 
+import android.content.Context
+import com.example.nimons360.R
+import com.example.nimons360.data.repository.IProfileRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nimons360.data.repository.FamilyActionResult
 import com.example.nimons360.data.repository.FamilyDetailResult
 import com.example.nimons360.data.repository.IFamilyDetailRepository
+import com.example.nimons360.data.repository.ProfileResult
 import com.example.nimons360.ui.families.FamilyDetailUiModel
 import com.example.nimons360.ui.families.toUiModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -26,7 +31,9 @@ data class FamilyDetailScreenState(
 
 @HiltViewModel
 class FamilyDetailViewModel @Inject constructor(
-    private val repository: IFamilyDetailRepository
+    private val repository: IFamilyDetailRepository,
+    private val profileRepository: IProfileRepository,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(FamilyDetailScreenState())
@@ -51,17 +58,24 @@ class FamilyDetailViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = repository.getFamilyDetail(familyId)) {
                 is FamilyDetailResult.Success -> {
+                    val currentUser = resolveCurrentUserIdentity()
                     _uiState.value = FamilyDetailScreenState(
                         isLoading = false,
                         isActionLoading = false,
-                        family = result.family.toUiModel()
+                        family = result.family.toUiModel(
+                            currentUserEmail = currentUser?.email,
+                            currentUserFullName = currentUser?.fullName
+                        )
                     )
                 }
                 is FamilyDetailResult.Error -> {
                     _uiState.value = FamilyDetailScreenState(
                         isLoading = false,
                         isActionLoading = false,
-                        errorMessage = result.message
+                        errorMessage = result.error.toUserMessage(
+                            context,
+                            R.string.error_load_family_detail_format
+                        )
                     )
                 }
             }
@@ -81,7 +95,9 @@ class FamilyDetailViewModel @Inject constructor(
                 }
                 is FamilyActionResult.Error -> {
                     _uiState.value = _uiState.value.copy(isActionLoading = false)
-                    _messages.emit(result.message)
+                    _messages.emit(
+                        result.error.toUserMessage(context, R.string.error_join_family_format)
+                    )
                 }
             }
         }
@@ -100,9 +116,26 @@ class FamilyDetailViewModel @Inject constructor(
                 }
                 is FamilyActionResult.Error -> {
                     _uiState.value = _uiState.value.copy(isActionLoading = false)
-                    _messages.emit(result.message)
+                    _messages.emit(
+                        result.error.toUserMessage(context, R.string.error_leave_family_format)
+                    )
                 }
             }
         }
     }
+
+    private suspend fun resolveCurrentUserIdentity(): CurrentUserIdentity? {
+        return when (val profileResult = profileRepository.getProfile()) {
+            is ProfileResult.Success -> CurrentUserIdentity(
+                email = profileResult.profile.email,
+                fullName = profileResult.profile.fullName
+            )
+            is ProfileResult.Error -> null
+        }
+    }
 }
+
+private data class CurrentUserIdentity(
+    val email: String,
+    val fullName: String
+)

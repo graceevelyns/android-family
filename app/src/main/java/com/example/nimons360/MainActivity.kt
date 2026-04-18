@@ -38,9 +38,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.nimons360.service.LiveTrackingForegroundService
 import com.example.nimons360.data.auth.SessionManager
+import com.example.nimons360.data.repository.IDeviceStatusRepository
 import com.example.nimons360.ui.auth.LoginActivity
 import com.example.nimons360.ui.components.BottomNavDestination
 import com.example.nimons360.ui.components.MainBottomBar
+import com.example.nimons360.ui.components.NoInternetDialogFragment
 import com.example.nimons360.ui.families.CreateFamilyFragment
 import com.example.nimons360.ui.families.FamiliesScreen
 import com.example.nimons360.ui.families.FamilyDetailScreen
@@ -56,6 +58,9 @@ import javax.inject.Inject
 class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var sessionManager: SessionManager
+
+    @Inject
+    lateinit var deviceStatusRepository: IDeviceStatusRepository
 
     private val requestTrackingPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -74,6 +79,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         observeSessionExpiry()
+        observeNetworkStatus()
         requestTrackingPermissionsIfNeeded()
 
         setContent {
@@ -121,6 +127,20 @@ class MainActivity : AppCompatActivity() {
                     }
                     startActivity(intent)
                     finish()
+                }
+            }
+        }
+    }
+
+    private fun observeNetworkStatus() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                deviceStatusRepository.observeIsOnline().collect { isOnline ->
+                    if (isOnline) {
+                        NoInternetDialogFragment.dismiss(supportFragmentManager)
+                    } else {
+                        NoInternetDialogFragment.show(supportFragmentManager)
+                    }
                 }
             }
         }
@@ -244,7 +264,8 @@ private fun MainScreen(fragmentManager: FragmentManager) {
                 )
             ) { backStack ->
                 FamilyDetailScreen(
-                    familyId = backStack.arguments?.getInt("familyId") ?: 1
+                    familyId = backStack.arguments?.getInt("familyId") ?: 1,
+                    onBackClick = { navController.popBackStack() }
                 )
             }
             composable(MainRoutes.PROFILE) {

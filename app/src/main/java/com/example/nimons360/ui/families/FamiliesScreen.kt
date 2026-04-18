@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -105,6 +104,7 @@ private data class FamilyUiModel(
 @Composable
 fun FamiliesScreen(
     onFamilyClick: (Int) -> Unit = {},
+    onAddFamilyClick: () -> Unit = {},
     viewModel: FamiliesViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -130,7 +130,8 @@ fun FamiliesScreen(
         uiState = uiState,
         onRetryClick = { viewModel.loadFamilies(forceRefresh = true) },
         onPinClick = viewModel::togglePinned,
-        onFamilyClick = onFamilyClick
+        onFamilyClick = onFamilyClick,
+        onAddFamilyClick = onAddFamilyClick
     )
 }
 
@@ -139,14 +140,14 @@ private fun FamiliesContent(
     uiState: FamiliesScreenState,
     onRetryClick: () -> Unit,
     onPinClick: (Int) -> Unit,
-    onFamilyClick: (Int) -> Unit
+    onFamilyClick: (Int) -> Unit,
+    onAddFamilyClick: () -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var selectedFilter by rememberSaveable { mutableStateOf(FamilyFilter.ALL) }
 
-    val families = uiState.allFamilies.mapIndexed { index, family ->
+    val families = uiState.allFamilies.map { family ->
         family.toUiModel(
-            index = index,
             isMine = family.id in uiState.myFamilyIds,
             isPinned = family.id in uiState.pinnedFamilyIds
         )
@@ -264,7 +265,7 @@ private fun FamiliesContent(
         }
 
         FloatingActionButton(
-            onClick = {},
+            onClick = onAddFamilyClick,
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.primary,
             shape = RoundedCornerShape(15.dp),
@@ -493,7 +494,6 @@ private fun PlusIcon(
 }
 
 private fun FamilyListItem.toUiModel(
-    index: Int,
     isMine: Boolean,
     isPinned: Boolean
 ): FamilyUiModel {
@@ -501,7 +501,7 @@ private fun FamilyListItem.toUiModel(
         id = id,
         name = name,
         iconRes = iconUrl.toFamilyIconRes(fallbackId = id),
-        accent = FamilyAccent.entries[index % FamilyAccent.entries.size],
+        accent = FamilyAccent.entries[id % FamilyAccent.entries.size],
         isPinned = isPinned,
         isMine = isMine
     )
@@ -516,19 +516,23 @@ private fun String.toFamilyIconRes(fallbackId: Int): Int {
         "family_icon_4.png" -> R.drawable.family_icon_4
         "family_icon_5.png" -> R.drawable.family_icon_5
         "family_icon_6.png" -> R.drawable.family_icon_6
+        "family_icon_7.png" -> R.drawable.family_icon_7
+        "family_icon_8.png" -> R.drawable.family_icon_8
         else -> fallbackFamilyIconRes(fallbackId)
     }
 }
 
 @DrawableRes
 private fun fallbackFamilyIconRes(fallbackId: Int): Int {
-    return when ((fallbackId % 6).let { if (it == 0) 6 else it }) {
+    return when ((fallbackId % 8).let { if (it == 0) 8 else it }) {
         1 -> R.drawable.family_icon_1
         2 -> R.drawable.family_icon_2
         3 -> R.drawable.family_icon_3
         4 -> R.drawable.family_icon_4
         5 -> R.drawable.family_icon_5
-        else -> R.drawable.family_icon_6
+        6 -> R.drawable.family_icon_6
+        7 -> R.drawable.family_icon_7
+        else -> R.drawable.family_icon_8
     }
 }
 
@@ -551,7 +555,8 @@ private fun FamiliesScreenPreview() {
             ),
             onRetryClick = {},
             onPinClick = {},
-            onFamilyClick = {}
+            onFamilyClick = {},
+            onAddFamilyClick = {}
         )
     }
 }
