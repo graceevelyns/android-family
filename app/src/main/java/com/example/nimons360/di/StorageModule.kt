@@ -3,6 +3,7 @@ package com.example.nimons360.di
 import android.content.Context
 import androidx.room.Room
 import com.example.nimons360.data.local.AppDatabase
+import com.example.nimons360.data.local.FavoriteLocationDao
 import com.example.nimons360.data.local.PinnedFamilyDao
 import com.example.nimons360.data.storage.DataStoreManager
 import dagger.Module
@@ -29,12 +30,20 @@ object StorageModule {
             context,
             AppDatabase::class.java,
             "nimons360.db"
-        ).build()
+        )
+            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .build()
     }
 
     @Provides
     @Singleton
     fun providePinnedFamilyDao(appDatabase: AppDatabase): PinnedFamilyDao {
         return appDatabase.pinnedFamilyDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideFavoriteLocationDao(appDatabase: AppDatabase): FavoriteLocationDao {
+        return appDatabase.favoriteLocationDao()
     }
 }

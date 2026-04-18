@@ -28,6 +28,8 @@
     <string name="network_placeholder">Wi-Fi</string>
     <string name="network_text">Network</string>
     <string name="find_my_location">Find My Location</string>
+    <string name="favorite_added">Favorite location saved</string>
+    <string name="favorite_removed">Favorite location removed</string>
     <string name="search_families_hint">Search families...</string>
     <string name="filter_all">All</string>
     <string name="filter_my_families">My Families</string>
@@ -63,6 +65,12 @@
     <string name="edit_name">Edit Name</string>
     <string name="full_name">Full Name</string>
     <string name="save">Save</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="favorite">Favorite</string>
+    <string name="edit_favorite_name">Edit favorite name</string>
+    <string name="favorite_name_hint">Favorite name</string>
+    <string name="favorite_name_updated">Favorite name updated</string>
     <string name="display_name">Display Name</string>
     <string name="this_name_is_visible_to_your_family_members">This name is visible to your family members</string>
     <string name="my_families">MY FAMILIES</string>
