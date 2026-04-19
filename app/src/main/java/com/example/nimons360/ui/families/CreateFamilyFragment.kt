@@ -30,10 +30,14 @@ class CreateFamilyFragment : Fragment() {
     private lateinit var iconAdapter: IconAdapter
 
     private val iconList = listOf(
-        R.drawable.family_icon_1, R.drawable.family_icon_2,
-        R.drawable.family_icon_3, R.drawable.family_icon_4,
-        R.drawable.family_icon_5, R.drawable.family_icon_6,
-        R.drawable.family_icon_7, R.drawable.family_icon_8
+        R.drawable.family_icon_1 to R.string.icon_family_1,
+        R.drawable.family_icon_2 to R.string.icon_family_2,
+        R.drawable.family_icon_3 to R.string.icon_camping,
+        R.drawable.family_icon_4 to R.string.icon_school,
+        R.drawable.family_icon_5 to R.string.icon_football,
+        R.drawable.family_icon_6 to R.string.icon_graduation,
+        R.drawable.family_icon_7 to R.string.icon_star,
+        R.drawable.family_icon_8 to R.string.icon_party
     )
 
     private var onNavigateBack: (() -> Unit)? = null
@@ -118,7 +122,7 @@ class CreateFamilyFragment : Fragment() {
 }
 
 class IconAdapter(
-    private val icons: List<Int>,
+    private val icons: List<Pair<Int, Int>>,
     private val onIconSelected: (Int) -> Unit
 ) : RecyclerView.Adapter<IconAdapter.IconViewHolder>() {
 
@@ -133,8 +137,11 @@ class IconAdapter(
     }
 
     override fun onBindViewHolder(holder: IconViewHolder, position: Int) {
-        val iconRes = icons[position]
+        val (iconRes, descriptionRes) = icons[position]
+        val context = holder.itemView.context
+        
         holder.binding.ivIcon.setImageResource(iconRes)
+        holder.binding.cardIcon.contentDescription = context.getString(descriptionRes)
         
         holder.binding.cardIcon.isSelected = (position == selectedPosition)
 

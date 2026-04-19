@@ -51,6 +51,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -107,9 +109,14 @@ fun HomeScreen(
                     },
                     windowInsets = WindowInsets(0, 0, 0, 0),
                     actions = {
+                        val profileLabel = stringResource(id = R.string.open_profile)
                         IconButton(
                             onClick = onProfileClick,
-                            modifier = Modifier.padding(end = 16.dp)
+                            modifier = Modifier
+                                .padding(end = 16.dp)
+                                .semantics(mergeDescendants = true) {
+                                    contentDescription = profileLabel
+                                }
                         ) {
                             Box(
                                 modifier = Modifier
@@ -176,7 +183,7 @@ fun HomeScreen(
                     is HomeState.Error -> HomeErrorState(message = state.message)
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(80.dp))
             }
 
             FloatingActionButton(
@@ -186,10 +193,14 @@ fun HomeScreen(
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 12.dp, bottom = 12.dp)
+                    .padding(end = 16.dp, bottom = 16.dp)
                     .size(56.dp)
             ) {
-                PlusIcon(modifier = Modifier.size(24.dp))
+                PlusIcon(
+                    modifier = Modifier
+                        .size(24.dp)
+                        .semantics { contentDescription = "Add Family" }
+                )
             }
         }
     }
@@ -235,7 +246,10 @@ private fun MyFamilyCard(
     Card(
         modifier = Modifier
             .width(170.dp)
-            .clickable(onClick = onClick),
+            .clickable(
+                onClick = onClick,
+                onClickLabel = "View ${family.name} details"
+            ),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFBFE)),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -312,7 +326,10 @@ private fun DiscoverFamilyItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(
+                onClick = onClick,
+                onClickLabel = "View ${family.name} details"
+            )
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -352,7 +369,11 @@ private fun DiscoverFamilyItem(
                 contentColor = Color(0xFF1565C0)
             ),
             shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.height(36.dp)
+            modifier = Modifier
+                .height(48.dp)
+                .semantics { 
+                    contentDescription = "Join ${family.name} family"
+                }
         ) {
             Text(text = stringResource(id = R.string.join), fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
@@ -373,7 +394,12 @@ private fun HomeErrorState(message: String) {
 
 @Composable
 fun MemberAvatars(members: List<String>, maxVisible: Int = 3) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier.semantics(mergeDescendants = true) {
+            contentDescription = "Family members: ${members.joinToString(", ")}"
+        },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         val visibleMembers = members.take(maxVisible)
         visibleMembers.forEachIndexed { index, name ->
             InitialAvatar(
