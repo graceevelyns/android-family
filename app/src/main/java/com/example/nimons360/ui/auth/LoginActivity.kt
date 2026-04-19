@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
-import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -45,7 +44,7 @@ class LoginActivity: AppCompatActivity() {
     private lateinit var etEmail: EditText
     private lateinit var etPassword: EditText
     private lateinit var btnLogin: Button
-    private lateinit var progressBar: ProgressBar
+    private lateinit var loadingOverlay: View
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_Nimons360)
@@ -58,7 +57,7 @@ class LoginActivity: AppCompatActivity() {
         etEmail = findViewById(R.id.etEmail)
         etPassword = findViewById(R.id.etPassword)
         btnLogin = findViewById(R.id.btnLogin)
-        progressBar = findViewById(R.id.progressBar)
+        loadingOverlay = findViewById(R.id.loadingOverlay)
 
         btnLogin.setOnClickListener {
             onClickLogin()
@@ -76,13 +75,11 @@ class LoginActivity: AppCompatActivity() {
             val token = dataStoreManager.getToken().firstOrNull()
             if (!token.isNullOrBlank()) {
                 if (!deviceStatusRepository.isOnline()) {
-                    progressBar.visibility = View.GONE
-                    btnLogin.isEnabled = true
+                    loadingOverlay.visibility = View.GONE
                     return@launch
                 }
 
-                progressBar.visibility = View.VISIBLE
-                btnLogin.isEnabled = false
+                loadingOverlay.visibility = View.VISIBLE
 
                 try {
                     val profileResponse = apiService.getProfile()
@@ -90,17 +87,14 @@ class LoginActivity: AppCompatActivity() {
                         profileResponse.isSuccessful -> navigateToMain()
                         profileResponse.code() == 409 -> {
                             dataStoreManager.clearToken()
-                            progressBar.visibility = View.GONE
-                            btnLogin.isEnabled = true
+                            loadingOverlay.visibility = View.GONE
                         }
                         else -> {
-                            progressBar.visibility = View.GONE
-                            btnLogin.isEnabled = true
+                            loadingOverlay.visibility = View.GONE
                         }
                     }
                 } catch (e: Exception) {
-                    progressBar.visibility = View.GONE
-                    btnLogin.isEnabled = true
+                    loadingOverlay.visibility = View.GONE
                 }
             }
         }
@@ -125,23 +119,20 @@ class LoginActivity: AppCompatActivity() {
             viewModel.loginState.collect { state ->
                 when (state) {
                     is AuthState.Idle -> {
-                        progressBar.visibility = View.GONE
-                        btnLogin.isEnabled = true
+                        loadingOverlay.visibility = View.GONE
                     }
                     is AuthState.Loading -> {
-                        progressBar.visibility = View.VISIBLE
-                        btnLogin.isEnabled = false
+                        loadingOverlay.visibility = View.VISIBLE
                     }
                     is AuthState.Success -> {
-                        progressBar.visibility = View.GONE
+                        loadingOverlay.visibility = View.GONE
                         Toast.makeText(this@LoginActivity, "Login successful!", Toast.LENGTH_SHORT)
                             .show()
                         sessionManager.resetSessionExpiredFlag()
                         navigateToMain()
                     }
                     is AuthState.Error -> {
-                        progressBar.visibility = View.GONE
-                        btnLogin.isEnabled = true
+                        loadingOverlay.visibility = View.GONE
                         Toast.makeText(this@LoginActivity, state.message, Toast.LENGTH_SHORT).show()
                     }
                 }

@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -60,7 +61,7 @@ internal fun FamilyDetailHeader(
             ) {
                 Image(
                     painter = painterResource(id = iconRes),
-                    contentDescription = name,
+                    contentDescription = stringResource(id = R.string.family_icon),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(23.dp)
                 )
@@ -82,13 +83,13 @@ internal fun FamilyDetailHeader(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "$memberCount members · ${formatCreatedLabel(createdAt)}",
-                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.78f),
+                    color = MaterialTheme.colorScheme.onPrimary,
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium)
                 )
                 if (!isMember) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Surface(
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.18f),
+                        color = MaterialTheme.colorScheme.primaryContainer,
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Row(
@@ -98,14 +99,16 @@ internal fun FamilyDetailHeader(
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_info_circle_24),
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
+                                tint = Color.Black,
                                 modifier = Modifier.size(12.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = stringResource(id = R.string.not_a_member),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+                                color = Color.Black,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.Bold
+                                )
                             )
                         }
                     }

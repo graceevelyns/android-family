@@ -12,10 +12,13 @@
 
             <TextView
                 android:id="@+id/profileImage"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
                 android:background="@drawable/bg_circle_blue"
                 android:gravity="center"
+                android:padding="4dp"
                 android:text="@string/profile_image_text_placeholder"
                 android:textColor="@color/white"
                 android:textSize="20sp"
@@ -55,7 +58,8 @@
             <LinearLayout
                 android:id="@+id/batteryInfoContainer"
                 android:layout_width="0dp"
-                android:layout_height="70dp"
+                android:layout_height="wrap_content"
+                android:minHeight="70dp"
                 android:orientation="vertical"
                 android:gravity="start"
                 android:padding="10dp"
@@ -72,7 +76,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/battery_emoji"
-                    android:textSize="14sp"/>
+                    android:textSize="14sp"
+                    android:importantForAccessibility="no" />
                 <TextView
                     android:id="@+id/batteryValueText"
                     android:layout_width="wrap_content"
@@ -92,7 +97,8 @@
             <LinearLayout
                 android:id="@+id/locationInfoContainer"
                 android:layout_width="0dp"
-                android:layout_height="70dp"
+                android:layout_height="wrap_content"
+                android:minHeight="70dp"
                 android:orientation="vertical"
                 android:gravity="start"
                 android:padding="10dp"
@@ -108,7 +114,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/pin_emoji"
-                    android:textSize="14sp"/>
+                    android:textSize="14sp"
+                    android:importantForAccessibility="no" />
                 <TextView
                     android:id="@+id/locationValueText"
                     android:layout_width="match_parent"
@@ -128,7 +135,8 @@
             <LinearLayout
                 android:id="@+id/networkInfoContainer"
                 android:layout_width="0dp"
-                android:layout_height="70dp"
+                android:layout_height="wrap_content"
+                android:minHeight="70dp"
                 android:orientation="vertical"
                 android:gravity="start"
                 android:padding="10dp"
@@ -143,7 +151,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/network_emoji"
-                    android:textSize="14sp"/>
+                    android:textSize="14sp"
+                    android:importantForAccessibility="no" />
                 <TextView
                     android:id="@+id/networkValueText"
                     android:layout_width="wrap_content"

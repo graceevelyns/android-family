@@ -80,7 +80,7 @@
     <string name="add_family">Add Family</string>
     <string name="new_family">New Family</string>
     <string name="create">Create</string>
-    <string name="selected_family_icon">Selected family icon</string>
+    <string name="family_icon">Family icon</string>
     <string name="family_name">FAMILY NAME</string>
     <string name="weekend_gang">Weekend Gang</string>
     <string name="create_family_info">After creating the family, an auto-generated family code will be produced. Members will need to enter this code to join.</string>
@@ -103,4 +103,17 @@
     <string name="sign_out_confirmation">Are you sure you want to sign out?</string>
     <string name="edit_profile">Edit your profile</string>
     <string name="nimons360">© Nimons360</string>
+    <string name="app_logo">App logo</string>
+    <string name="confirm_sign_out">Sign out confirmation</string>
+    <string name="join_family_with_name">Join %1$s family</string>
+    <string name="icon_house">House icon</string>
+    <string name="icon_family_1">Family icon 1</string>
+    <string name="icon_camping">Camping icon</string>
+    <string name="icon_school">School icon</string>
+    <string name="icon_football">Football icon</string>
+    <string name="icon_graduation">Graduation icon</string>
+    <string name="icon_star">Star icon</string>
+    <string name="icon_family_2">Family icon 2</string>
+    <string name="icon_party">Party icon</string>"
+    <string name="sign_in_loading_hint">Loading...</string>
 </resources>
