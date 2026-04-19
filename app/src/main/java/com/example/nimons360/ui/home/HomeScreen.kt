@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,15 +28,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -64,12 +59,12 @@ import com.example.nimons360.R
 import com.example.nimons360.data.api.dto.DiscoverFamilyResponse
 import com.example.nimons360.data.api.dto.MyFamilyResponse
 import com.example.nimons360.ui.components.InitialAvatar
+import com.example.nimons360.ui.components.MainTopBar
 import com.example.nimons360.ui.theme.*
 import com.example.nimons360.viewmodel.HomeState
 import com.example.nimons360.viewmodel.HomeViewModel
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onProfileClick: () -> Unit = {},
@@ -97,54 +92,15 @@ fun HomeScreen(
     Scaffold(
         containerColor = Color(0xFFF6F5F8),
         topBar = {
-            Column {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = stringResource(id = R.string.app_name),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 22.sp,
-                            modifier = Modifier.padding(start = 4.dp)
-                        )
-                    },
-                    windowInsets = WindowInsets(0, 0, 0, 0),
-                    actions = {
-                        val profileLabel = stringResource(id = R.string.open_profile)
-                        IconButton(
-                            onClick = onProfileClick,
-                            modifier = Modifier
-                                .padding(end = 16.dp)
-                                .semantics(mergeDescendants = true) {
-                                    contentDescription = profileLabel
-                                }
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFF1967D2)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                val initial = when (val state = profileState) {
-                                    is HomeState.Success -> state.data.fullName.firstOrNull()?.toString()?.uppercase() ?: ""
-                                    else -> ""
-                                }
-                                Text(
-                                    text = initial,
-                                    color = Color.White,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 16.sp
-                                )
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color(0xFFFFFBFE),
-                        titleContentColor = Color.Black
-                    )
-                )
-                HorizontalDivider(color = Color(0xFFCAC4D0), thickness = 1.dp)
+            val initial = when (val state = profileState) {
+                is HomeState.Success -> state.data.fullName.firstOrNull()?.toString()?.uppercase() ?: ""
+                else -> ""
             }
+            MainTopBar(
+                title = stringResource(id = R.string.app_name),
+                initial = initial,
+                onProfileClick = onProfileClick
+            )
         }
     ) { innerPadding ->
         Box(

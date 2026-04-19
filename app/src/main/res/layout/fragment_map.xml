@@ -10,6 +10,13 @@
         android:layout_height="match_parent"
         android:layout_width="match_parent" />
 
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/topBarComposeView"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:elevation="8dp" />
+
     <FrameLayout
         android:id="@+id/bottomSheetContainer"
         android:layout_width="match_parent"

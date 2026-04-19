@@ -14,6 +14,11 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.res.ResourcesCompat
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -22,6 +27,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.nimons360.R
 import com.example.nimons360.databinding.FragmentMapBinding
+import com.example.nimons360.ui.components.MainTopBar
+import com.example.nimons360.ui.theme.Nimons360Theme
 import com.example.nimons360.viewmodel.MapViewModel
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import dagger.hilt.android.AndroidEntryPoint
@@ -54,6 +61,7 @@ class MapFragment : Fragment() {
     private lateinit var bottomSheetBehavior: BottomSheetBehavior<*>
 
     private var hasCenteredOnUserLocation = false
+    private var _onProfileClickListener by mutableStateOf<(() -> Unit)?>(null)
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -74,7 +82,24 @@ class MapFragment : Fragment() {
     ): View {
         MapLibre.getInstance(requireContext())
         _binding = FragmentMapBinding.inflate(inflater, container, false)
+        
+        binding.topBarComposeView.setContent {
+            Nimons360Theme {
+                val state by viewModel.mapState.collectAsState()
+                MainTopBar(
+                    title = stringResource(id = R.string.map),
+                    initial = getInitial(state.currentUserName),
+                    onProfileClick = { _onProfileClickListener?.invoke() },
+                    isFloating = true
+                )
+            }
+        }
+        
         return binding.root
+    }
+
+    fun setOnProfileClickListener(listener: () -> Unit) {
+        _onProfileClickListener = listener
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {

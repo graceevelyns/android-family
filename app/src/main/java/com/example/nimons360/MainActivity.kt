@@ -228,20 +228,33 @@ private fun MainScreen(fragmentManager: FragmentManager) {
                 )
             }
             composable(MainRoutes.MAP) {
-                FragmentScreenHost(fragmentManager, MainRoutes.MAP) { MapFragment() }
+                FragmentScreenHost(fragmentManager, MainRoutes.MAP) { 
+                    MapFragment().apply {
+                        setOnProfileClickListener {
+                            navController.navigate(MainRoutes.PROFILE) {
+                                launchSingleTop = true
+                            }
+                        }
+                    }
+                }
             }
             composable(MainRoutes.FAMILIES) {
                 FamiliesScreen(
+                    onProfileClick = {
+                        navController.navigate(MainRoutes.PROFILE) {
+                            launchSingleTop = true
+                        }
+                    },
                     onFamilyClick = { familyId ->
                         navController.navigate(MainRoutes.familyDetail(familyId)) {
                             launchSingleTop = true
                         }
                     },
-//                    onAddFamilyClick = {
-//                        navController.navigate(MainRoutes.CREATE_FAMILY) {
-//                            launchSingleTop = true
-//                        }
-//                    }
+                    onAddFamilyClick = {
+                        navController.navigate(MainRoutes.CREATE_FAMILY) {
+                            launchSingleTop = true
+                        }
+                    }
                 )
             }
             composable(MainRoutes.CREATE_FAMILY) {
