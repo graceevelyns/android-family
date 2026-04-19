@@ -80,24 +80,8 @@ class MapViewModel @Inject constructor(
         }
     }
 
-    fun startTracking() {
-        if (locationJob != null ||
-            headingJob != null ||
-            batteryJob != null ||
-            chargingJob != null ||
-            networkJob != null ||
-            activeMembersJob != null
-        ) {
-            return
-        }
-
-        activeMembersJob = viewModelScope.launch {
-            liveTrackingRepository.activeMembers.collect { members ->
-                lastActiveMembers = members
-                emitMapState()
-            }
-        }
-
+    fun refreshProfile() {
+        profileJob?.cancel()
         profileJob = viewModelScope.launch {
             when (val profileResult = profileRepository.getProfile()) {
                 is ProfileResult.Success -> {
@@ -111,6 +95,28 @@ class MapViewModel @Inject constructor(
                 is ProfileResult.Error -> Unit
             }
         }
+    }
+
+    fun startTracking() {
+        if (locationJob != null ||
+            headingJob != null ||
+            batteryJob != null ||
+            chargingJob != null ||
+            networkJob != null ||
+            activeMembersJob != null
+        ) {
+            refreshProfile()
+            return
+        }
+
+        activeMembersJob = viewModelScope.launch {
+            liveTrackingRepository.activeMembers.collect { members ->
+                lastActiveMembers = members
+                emitMapState()
+            }
+        }
+
+        refreshProfile()
 
         locationJob = viewModelScope.launch {
             locationRepository.getLocationUpdates().collect { location ->
