@@ -371,7 +371,7 @@ private fun DiscoverFamilyItem(
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier
                 .height(48.dp)
-                .semantics { 
+                .semantics {
                     contentDescription = "Join ${family.name} family"
                 }
         ) {
@@ -406,7 +406,8 @@ fun MemberAvatars(members: List<String>, maxVisible: Int = 3) {
                 name = name,
                 index = index,
                 sizeDp = 26,
-                textSize = 11.sp
+                textSize = 11.sp,
+                contentDescription = null
             )
             if (index < visibleMembers.size - 1 || (members.size > maxVisible)) {
                 Spacer(modifier = Modifier.width(4.dp))

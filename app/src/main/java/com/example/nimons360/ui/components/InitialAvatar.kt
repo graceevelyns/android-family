@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -24,16 +25,23 @@ fun InitialAvatar(
     index: Int,
     modifier: Modifier = Modifier,
     sizeDp: Int = 40,
-    textSize: TextUnit = 20.sp
+    textSize: TextUnit = 20.sp,
+    contentDescription: String? = name
 ) {
     Box(
         modifier = modifier
             .size(sizeDp.dp)
             .clip(CircleShape)
             .background(avatarColor(index))
-            .semantics {
-                contentDescription = name 
-            },
+            .then(
+                if (contentDescription != null) {
+                    Modifier.semantics {
+                        this.contentDescription = contentDescription
+                    }
+                } else {
+                    Modifier.clearAndSetSemantics { }
+                }
+            ),
         contentAlignment = Alignment.Center
     ) {
         Text(

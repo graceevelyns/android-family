@@ -47,6 +47,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -191,7 +193,11 @@ private fun FamiliesContent(
                                 fontSize = 28.sp,
                                 color = MaterialTheme.colorScheme.onSurface
                             ),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                                .semantics { 
+                                    contentDescription = "Families screen title"
+                                }
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
@@ -273,6 +279,9 @@ private fun FamiliesContent(
                 .align(Alignment.BottomEnd)
                 .padding(end = 12.dp, bottom = 12.dp)
                 .size(56.dp)
+                .semantics { 
+                    contentDescription = "Add new family"
+                }
         ) {
             PlusIcon(modifier = Modifier.size(24.dp))
         }
@@ -330,11 +339,15 @@ private fun FamilyRow(
     val accentColor = familyAccentColor(family.accent)
     val pinIconRes = if (family.isPinned) R.drawable.ic_pin_angle_fill else R.drawable.ic_pin_angle
     val pinTint = if (family.isPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+    val pinActionLabel = if (family.isPinned) "Unpin ${family.name}" else "Pin ${family.name}"
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(
+                onClick = onClick,
+                onClickLabel = "View ${family.name} details"
+            )
             .padding(horizontal = 16.dp, vertical = 23.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -347,7 +360,7 @@ private fun FamilyRow(
         ) {
             Image(
                 painter = painterResource(id = family.iconRes),
-                contentDescription = family.name,
+                contentDescription = null,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(24.dp)
             )
@@ -367,8 +380,14 @@ private fun FamilyRow(
 
         Box(
             modifier = Modifier
-                .size(32.dp)
-                .clickable(onClick = onPinClick),
+                .size(40.dp)
+                .clickable(
+                    onClick = onPinClick,
+                    onClickLabel = pinActionLabel
+                )
+                .semantics { 
+                    contentDescription = pinActionLabel
+                },
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -376,8 +395,7 @@ private fun FamilyRow(
                 contentDescription = null,
                 tint = pinTint,
                 modifier = Modifier
-                    .size(18.dp)
-                    .offset(x = (-1).dp, y = (-1).dp)
+                    .size(20.dp)
             )
         }
     }

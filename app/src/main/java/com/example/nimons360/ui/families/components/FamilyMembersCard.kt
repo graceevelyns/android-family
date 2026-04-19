@@ -26,6 +26,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,14 +35,8 @@ import com.example.nimons360.R
 import com.example.nimons360.ui.components.InitialAvatar
 import com.example.nimons360.ui.components.avatarColor
 import com.example.nimons360.ui.families.FamilyDetailMemberUiModel
-import com.example.nimons360.ui.theme.FamilyAccentCoral
-import com.example.nimons360.ui.theme.FamilyAccentCoralDark
 import com.example.nimons360.ui.theme.FamilyAccentGold
 import com.example.nimons360.ui.theme.FamilyAccentGoldDark
-import com.example.nimons360.ui.theme.FamilyAccentMint
-import com.example.nimons360.ui.theme.FamilyAccentMintDark
-import com.example.nimons360.ui.theme.FamilyAccentSky
-import com.example.nimons360.ui.theme.FamilyAccentSkyDark
 import com.example.nimons360.ui.theme.SurfaceTintDividerDark
 import com.example.nimons360.ui.theme.SurfaceTintDividerLight
 
@@ -82,6 +78,8 @@ private fun MemberRow(member: FamilyDetailMemberUiModel) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+            }
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -92,7 +90,8 @@ private fun MemberRow(member: FamilyDetailMemberUiModel) {
                 name = member.name,
                 index = member.avatarIndex,
                 sizeDp = 40,
-                textSize = 20.sp
+                textSize = 20.sp,
+                contentDescription = null
             )
         }
 
@@ -120,7 +119,7 @@ private fun MemberRow(member: FamilyDetailMemberUiModel) {
                 Text(
                     text = stringResource(id = R.string.you),
                     color = MaterialTheme.colorScheme.secondary,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                 )
             }
