@@ -4,8 +4,10 @@ import android.location.Location
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nimons360.data.model.ActiveMemberPresence
+import com.example.nimons360.data.model.FavoriteLocation
 import com.example.nimons360.data.repository.ICompassRepository
 import com.example.nimons360.data.repository.IDeviceStatusRepository
+import com.example.nimons360.data.repository.IFavoriteLocationRepository
 import com.example.nimons360.data.repository.ILiveTrackingRepository
 import com.example.nimons360.data.repository.ILocationRepository
 import com.example.nimons360.data.repository.IProfileRepository
@@ -30,7 +32,8 @@ data class UserMapState(
     val networkInfo: String = "Offline",
     val currentUserName: String = "Nimons User",
     val currentUserEmail: String = "-",
-    val activeMembers: List<ActiveMemberPresence> = emptyList()
+    val activeMembers: List<ActiveMemberPresence> = emptyList(),
+    val favoriteLocations: List<FavoriteLocation> = emptyList()
 )
 
 @HiltViewModel
@@ -39,7 +42,8 @@ class MapViewModel @Inject constructor(
     private val compassRepository: ICompassRepository,
     private val deviceStatusRepository: IDeviceStatusRepository,
     private val liveTrackingRepository: ILiveTrackingRepository,
-    private val profileRepository: IProfileRepository
+    private val profileRepository: IProfileRepository,
+    private val favoriteLocationRepository: IFavoriteLocationRepository
 ) : ViewModel() {
 
     private val _mapState = MutableStateFlow(UserMapState())
@@ -52,6 +56,7 @@ class MapViewModel @Inject constructor(
     private var networkJob: Job? = null
     private var activeMembersJob: Job? = null
     private var profileJob: Job? = null
+    private var favoriteLocationsJob: Job? = null
 
     private var lastLocation: Location? = null
     private var lastHeading: Float = 0f
@@ -64,6 +69,16 @@ class MapViewModel @Inject constructor(
     private var lastCurrentUserName: String = "Nimons User"
     private var lastCurrentUserEmail: String = "-"
     private var lastActiveMembers: List<ActiveMemberPresence> = emptyList()
+    private var lastFavoriteLocations: List<FavoriteLocation> = emptyList()
+
+    init {
+        favoriteLocationsJob = viewModelScope.launch {
+            favoriteLocationRepository.observeFavoriteLocations().collect { favorites ->
+                lastFavoriteLocations = favorites
+                emitMapState()
+            }
+        }
+    }
 
     fun startTracking() {
         if (locationJob != null ||
@@ -173,6 +188,34 @@ class MapViewModel @Inject constructor(
         emitMapState()
     }
 
+    fun addFavoriteLocation(latitude: Double, longitude: Double) {
+        viewModelScope.launch {
+            favoriteLocationRepository.addFavoriteLocation(
+                name = String.format(Locale.US, "%.5f, %.5f", latitude, longitude),
+                latitude = latitude,
+                longitude = longitude
+            )
+        }
+    }
+
+    fun removeFavoriteLocation(id: Long) {
+        viewModelScope.launch {
+            favoriteLocationRepository.removeFavoriteLocation(id)
+        }
+    }
+
+    fun renameFavoriteLocation(id: Long, name: String) {
+        val trimmedName = name.trim()
+        if (trimmedName.isBlank()) return
+
+        viewModelScope.launch {
+            favoriteLocationRepository.updateFavoriteLocationName(
+                id = id,
+                name = trimmedName
+            )
+        }
+    }
+
     private fun emitMapState() {
         _mapState.value = UserMapState(
             location = lastLocation,
@@ -185,7 +228,8 @@ class MapViewModel @Inject constructor(
             networkInfo = lastNetworkInfo,
             currentUserName = lastCurrentUserName,
             currentUserEmail = lastCurrentUserEmail,
-            activeMembers = lastActiveMembers
+            activeMembers = lastActiveMembers,
+            favoriteLocations = lastFavoriteLocations
         )
     }
 

@@ -3,8 +3,10 @@ package com.example.nimons360.di
 import com.example.nimons360.data.repository.AuthRepository
 import com.example.nimons360.data.repository.CompassRepository
 import com.example.nimons360.data.repository.DeviceStatusRepository
+import com.example.nimons360.data.repository.FavoriteLocationRepository
 import com.example.nimons360.data.repository.ICompassRepository
 import com.example.nimons360.data.repository.IDeviceStatusRepository
+import com.example.nimons360.data.repository.IFavoriteLocationRepository
 import com.example.nimons360.data.repository.ILiveTrackingRepository
 import com.example.nimons360.data.repository.ILocationRepository
 import com.example.nimons360.data.repository.LocationRepository
@@ -57,4 +59,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindProfileRepository(impl: ProfileRepository): IProfileRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindFavoriteLocationRepository(impl: FavoriteLocationRepository): IFavoriteLocationRepository
 }
