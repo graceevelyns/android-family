@@ -20,12 +20,17 @@ class AuthRepository @Inject constructor(
     private val deviceStatusRepository: IDeviceStatusRepository
 ) : IAuthRepository {
     override suspend fun login(email: String, password: String): LoginResult {
+        val normalizedEmail = email.trim()
+        val normalizedPassword = password.trim()
+
         if (!deviceStatusRepository.isOnline()) {
             return LoginResult.Error(AppError.Offline)
         }
 
         return try {
-            val response = apiService.login(LoginRequest(email = email, password = password))
+            val response = apiService.login(
+                LoginRequest(email = normalizedEmail, password = normalizedPassword)
+            )
             if (response.isSuccessful) {
                 val loginData = response.body()?.data
                 if (loginData != null) {

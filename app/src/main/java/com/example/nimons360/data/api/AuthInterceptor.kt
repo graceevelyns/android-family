@@ -19,6 +19,11 @@ class AuthInterceptor @Inject constructor(
 
         val requestBuilder = chain.request().newBuilder()
 
+        if (chain.request().header(NO_AUTH_HEADER) == "true") {
+            requestBuilder.removeHeader(NO_AUTH_HEADER)
+            return chain.proceed(requestBuilder.build())
+        }
+
         val hasAuthorizationHeader = chain.request().header("Authorization") != null
         val normalizedToken = token?.removePrefix("Bearer ")?.trim()
 
@@ -37,5 +42,9 @@ class AuthInterceptor @Inject constructor(
         }
 
         return response
+    }
+
+    private companion object {
+        const val NO_AUTH_HEADER = "No-Authentication"
     }
 }
