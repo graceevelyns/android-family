@@ -2,6 +2,9 @@ package com.example.nimons360.ui.profile
 
 import android.content.Intent
 import android.os.Bundle
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -12,6 +15,8 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import com.example.nimons360.databinding.BottomSheetEditNameBinding
 import com.example.nimons360.databinding.DialogSignOutBinding
 import com.example.nimons360.databinding.FragmentProfileBinding
@@ -20,6 +25,7 @@ import com.example.nimons360.ui.auth.LoginActivity
 import com.example.nimons360.viewmodel.ProfileState
 import com.example.nimons360.viewmodel.ProfileViewModel
 import com.example.nimons360.viewmodel.UpdateProfileState
+import com.example.nimons360.viewmodel.NotificationPreferenceState
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -31,6 +37,14 @@ class ProfileFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val viewModel: ProfileViewModel by viewModels()
+    private var updatingNotificationSwitch = false
+
+    private val requestNotificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) viewModel.enableNotifications()
+        else viewModel.onNotificationPermissionDenied()
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -77,6 +91,28 @@ class ProfileFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.notificationsEnabled.collect { enabled ->
+                    updatingNotificationSwitch = true
+                    binding.switchNotifications.isChecked = enabled
+                    updatingNotificationSwitch = false
+                }
+            }
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.notificationPreferenceState.collect { state ->
+                    binding.switchNotifications.isEnabled = state !is NotificationPreferenceState.Loading
+                    if (state is NotificationPreferenceState.Error) {
+                        Toast.makeText(requireContext(), state.message, Toast.LENGTH_SHORT).show()
+                        viewModel.resetNotificationPreferenceState()
+                    }
+                }
+            }
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.updateState.collect { state ->
                     when (state) {
                         is UpdateProfileState.Loading -> {
@@ -106,6 +142,31 @@ class ProfileFragment : Fragment() {
 
         binding.btnEditProfileAction.setOnClickListener {
             showEditNameBottomSheet()
+        }
+
+        binding.switchNotifications.setOnCheckedChangeListener { _, checked ->
+            if (updatingNotificationSwitch) return@setOnCheckedChangeListener
+            if (checked) {
+                updatingNotificationSwitch = true
+                binding.switchNotifications.isChecked = false
+                updatingNotificationSwitch = false
+                requestNotificationPermissionOrSubscribe()
+            } else {
+                viewModel.disableNotifications()
+            }
+        }
+    }
+
+    private fun requestNotificationPermissionOrSubscribe() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(
+                requireContext(),
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            viewModel.enableNotifications()
+        } else {
+            requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 

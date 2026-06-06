@@ -9,6 +9,8 @@ import com.example.nimons360.data.repository.IProfileRepository
 import com.example.nimons360.data.repository.ProfileResult
 import com.example.nimons360.data.repository.UpdateProfileResult
 import com.example.nimons360.data.storage.DataStoreManager
+import com.example.nimons360.data.repository.INotificationRepository
+import com.example.nimons360.data.repository.NotificationActionResult
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,10 +33,17 @@ sealed class UpdateProfileState {
     data class Error(val message: String) : UpdateProfileState()
 }
 
+sealed class NotificationPreferenceState {
+    data object Idle : NotificationPreferenceState()
+    data object Loading : NotificationPreferenceState()
+    data class Error(val message: String) : NotificationPreferenceState()
+}
+
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val profileRepository: IProfileRepository,
     private val dataStoreManager: DataStoreManager,
+    private val notificationRepository: INotificationRepository,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -43,6 +52,14 @@ class ProfileViewModel @Inject constructor(
 
     private val _updateState = MutableStateFlow<UpdateProfileState>(UpdateProfileState.Idle)
     val updateState: StateFlow<UpdateProfileState> = _updateState.asStateFlow()
+
+    private val _notificationsEnabled = MutableStateFlow(notificationRepository.isEnabled())
+    val notificationsEnabled: StateFlow<Boolean> = _notificationsEnabled.asStateFlow()
+
+    private val _notificationPreferenceState =
+        MutableStateFlow<NotificationPreferenceState>(NotificationPreferenceState.Idle)
+    val notificationPreferenceState: StateFlow<NotificationPreferenceState> =
+        _notificationPreferenceState.asStateFlow()
 
     fun getProfile() {
         _profileState.value = ProfileState.Loading
@@ -86,8 +103,55 @@ class ProfileViewModel @Inject constructor(
         _updateState.value = UpdateProfileState.Idle
     }
 
+    fun enableNotifications() {
+        _notificationPreferenceState.value = NotificationPreferenceState.Loading
+        viewModelScope.launch {
+            when (val result = notificationRepository.subscribeCurrentDevice()) {
+                NotificationActionResult.Success -> {
+                    _notificationsEnabled.value = true
+                    _notificationPreferenceState.value = NotificationPreferenceState.Idle
+                }
+                is NotificationActionResult.Error -> {
+                    _notificationsEnabled.value = false
+                    _notificationPreferenceState.value = NotificationPreferenceState.Error(
+                        result.error.toUserMessage(context, R.string.error_enable_notifications_format)
+                    )
+                }
+            }
+        }
+    }
+
+    fun disableNotifications() {
+        _notificationsEnabled.value = false
+        _notificationPreferenceState.value = NotificationPreferenceState.Loading
+        viewModelScope.launch {
+            when (val result = notificationRepository.unsubscribeCurrentDevice()) {
+                NotificationActionResult.Success -> {
+                    _notificationPreferenceState.value = NotificationPreferenceState.Idle
+                }
+                is NotificationActionResult.Error -> {
+                    _notificationPreferenceState.value = NotificationPreferenceState.Error(
+                        result.error.toUserMessage(context, R.string.error_disable_notifications_format)
+                    )
+                }
+            }
+        }
+    }
+
+    fun onNotificationPermissionDenied() {
+        _notificationsEnabled.value = false
+        _notificationPreferenceState.value = NotificationPreferenceState.Error(
+            context.getString(R.string.notification_permission_denied)
+        )
+    }
+
+    fun resetNotificationPreferenceState() {
+        _notificationPreferenceState.value = NotificationPreferenceState.Idle
+    }
+
     fun signOut(onDone: () -> Unit = {}) {
         viewModelScope.launch {
+            notificationRepository.unsubscribeCurrentDevice()
             dataStoreManager.clearToken()
             onDone()
         }
