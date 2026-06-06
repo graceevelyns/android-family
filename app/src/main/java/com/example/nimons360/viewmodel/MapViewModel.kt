@@ -32,6 +32,7 @@ data class UserMapState(
     val networkInfo: String = "Offline",
     val currentUserName: String = "Nimons User",
     val currentUserEmail: String = "-",
+    val currentUserProfileImageUrl: String? = null,
     val activeMembers: List<ActiveMemberPresence> = emptyList(),
     val favoriteLocations: List<FavoriteLocation> = emptyList()
 )
@@ -68,6 +69,7 @@ class MapViewModel @Inject constructor(
     private var lastNetworkInfo: String = "Offline"
     private var lastCurrentUserName: String = "Nimons User"
     private var lastCurrentUserEmail: String = "-"
+    private var lastCurrentUserProfileImageUrl: String? = null
     private var lastActiveMembers: List<ActiveMemberPresence> = emptyList()
     private var lastFavoriteLocations: List<FavoriteLocation> = emptyList()
 
@@ -90,6 +92,7 @@ class MapViewModel @Inject constructor(
                         lastCurrentUserName = fullName
                     }
                     lastCurrentUserEmail = profileResult.profile.email
+                    lastCurrentUserProfileImageUrl = profileResult.profile.profileImageUrl
                     emitMapState()
                 }
                 is ProfileResult.Error -> Unit
@@ -189,6 +192,7 @@ class MapViewModel @Inject constructor(
         lastNetworkInfo = "Offline"
         lastCurrentUserName = "Nimons User"
         lastCurrentUserEmail = "-"
+        lastCurrentUserProfileImageUrl = null
         lastActiveMembers = emptyList()
 
         emitMapState()
@@ -203,6 +207,7 @@ class MapViewModel @Inject constructor(
     ) {
         val trimmedName = name.trim()
         if (trimmedName.isBlank()) return
+        val photoPathSnapshot = photoPaths.toList()
 
         viewModelScope.launch {
             favoriteLocationRepository.addFavoriteLocation(
@@ -210,7 +215,7 @@ class MapViewModel @Inject constructor(
                 description = description.trim(),
                 latitude = latitude,
                 longitude = longitude,
-                photoPaths = photoPaths
+                photoPaths = photoPathSnapshot
             )
         }
     }
@@ -231,6 +236,7 @@ class MapViewModel @Inject constructor(
     ) {
         val trimmedName = name.trim()
         if (trimmedName.isBlank()) return
+        val photoPathSnapshot = photoPaths.toList()
 
         viewModelScope.launch {
             favoriteLocationRepository.updateFavoriteLocation(
@@ -239,7 +245,7 @@ class MapViewModel @Inject constructor(
                 description = description.trim(),
                 latitude = latitude,
                 longitude = longitude,
-                photoPaths = photoPaths
+                photoPaths = photoPathSnapshot
             )
         }
     }
@@ -256,6 +262,7 @@ class MapViewModel @Inject constructor(
             networkInfo = lastNetworkInfo,
             currentUserName = lastCurrentUserName,
             currentUserEmail = lastCurrentUserEmail,
+            currentUserProfileImageUrl = lastCurrentUserProfileImageUrl,
             activeMembers = lastActiveMembers,
             favoriteLocations = lastFavoriteLocations
         )

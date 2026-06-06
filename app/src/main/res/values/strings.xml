@@ -16,6 +16,7 @@
     <string name="families_placeholder">Families</string>
     <string name="profile_placeholder">Profile</string>
     <string name="profile_image_text_placeholder">A</string>
+    <string name="profile_image">Profile image</string>
     <string name="name_placeholder">Labpro ITB</string>
     <string name="email_placeholder">labpro@std.stei.itb.ac.id</string>
     <string name="battery_emoji">🔋</string>
@@ -46,6 +47,7 @@
     <string name="save_location">Save Location</string>
     <string name="open_google_maps">Open Google Maps</string>
     <string name="no_photos">No photos saved for this location.</string>
+    <string name="no_description">No description.</string>
     <string name="close">Close</string>
     <string name="close_icon">✕</string>
     <string name="location_name_required">Location name cannot be empty</string>

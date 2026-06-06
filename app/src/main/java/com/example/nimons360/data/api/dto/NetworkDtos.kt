@@ -54,7 +54,9 @@ data class ProfileResponse(
     @SerializedName("createdAt")
     val createdAt: String,
     @SerializedName("updatedAt")
-    val updatedAt: String
+    val updatedAt: String,
+    @SerializedName("profileImageUrl")
+    val profileImageUrl: String? = null
 )
 
 // Family list DTOs
