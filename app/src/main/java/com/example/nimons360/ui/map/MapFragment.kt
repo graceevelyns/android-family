@@ -1,17 +1,20 @@
 package com.example.nimons360.ui.map
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
-import android.widget.EditText
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.res.ResourcesCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.collectAsState
@@ -20,18 +23,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.nimons360.R
+import com.example.nimons360.data.model.FavoriteLocation
 import com.example.nimons360.databinding.FragmentMapBinding
 import com.example.nimons360.ui.components.MainTopBar
 import com.example.nimons360.ui.theme.Nimons360Theme
+import com.example.nimons360.utils.copyGalleryPhotoToAppStorage
+import com.example.nimons360.utils.createPhotoFile
 import com.example.nimons360.viewmodel.MapViewModel
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import dagger.hilt.android.AndroidEntryPoint
+import java.io.File
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -59,9 +67,44 @@ class MapFragment : Fragment() {
     private var selectedMemberId: Int? = null
     private var selectedFavoriteId: Long? = null
     private lateinit var bottomSheetBehavior: BottomSheetBehavior<*>
+    private var currentBottomSheetMode: BottomSheetMode = BottomSheetMode.HIDDEN
+    private var editingFavoriteId: Long? = null
+    private var draftExistingPhotoPaths: Set<String> = emptySet()
+    private val draftPhotoPaths = mutableListOf<String>()
+    private var pendingCameraFile: File? = null
 
     private var hasCenteredOnUserLocation = false
     private var _onProfileClickListener by mutableStateOf<(() -> Unit)?>(null)
+
+    private val galleryLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        uri ?: return@registerForActivityResult
+        runCatching {
+            copyGalleryPhotoToAppStorage(requireContext(), uri)
+        }.onSuccess { path ->
+            draftPhotoPaths += path
+            renderFormPhotos()
+            Toast.makeText(requireContext(), R.string.photo_added, Toast.LENGTH_SHORT).show()
+        }.onFailure {
+            Toast.makeText(requireContext(), it.localizedMessage ?: getString(R.string.error_unknown), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private val takePictureLauncher = registerForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        val photoFile = pendingCameraFile
+        pendingCameraFile = null
+
+        if (success && photoFile != null) {
+            draftPhotoPaths += photoFile.absolutePath
+            renderFormPhotos()
+            Toast.makeText(requireContext(), R.string.photo_added, Toast.LENGTH_SHORT).show()
+        } else {
+            photoFile?.delete()
+        }
+    }
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -110,18 +153,57 @@ class MapFragment : Fragment() {
         val (bottomSheetView, behavior) = setupBottomSheet()
         bottomSheetBehavior = behavior
 
+        binding.persistentBottomSheet.btnCloseBottomSheet.setOnClickListener {
+            cleanupUnsavedDraftPhotos()
+            hideBottomSheet()
+        }
+
+        binding.persistentBottomSheet.btnCancelLocation.setOnClickListener {
+            cleanupUnsavedDraftPhotos()
+            hideBottomSheet()
+        }
+
+        binding.persistentBottomSheet.btnUseCurrentLocation.setOnClickListener {
+            val location = viewModel.mapState.value.location
+            if (location != null) {
+                setFormCoordinates(location.latitude, location.longitude)
+            } else {
+                Toast.makeText(requireContext(), "Lokasi belum tersedia", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        binding.persistentBottomSheet.btnCamera.setOnClickListener {
+            openCameraForDraftPhoto()
+        }
+
+        binding.persistentBottomSheet.btnGallery.setOnClickListener {
+            galleryLauncher.launch("image/*")
+        }
+
+        binding.persistentBottomSheet.btnSaveLocation.setOnClickListener {
+            saveLocationForm()
+        }
+
+        binding.persistentBottomSheet.btnNavigateFavorite.setOnClickListener {
+            selectedFavorite()?.let(::openGoogleMapsNavigation)
+        }
+
         binding.persistentBottomSheet.btnDeleteFavorite.setOnClickListener {
             val favoriteId = selectedFavoriteId ?: return@setOnClickListener
             viewModel.removeFavoriteLocation(favoriteId)
             selectedFavoriteId = null
+            hideBottomSheet()
             Toast.makeText(requireContext(), R.string.favorite_removed, Toast.LENGTH_SHORT).show()
         }
 
         binding.persistentBottomSheet.btnEditFavorite.setOnClickListener {
-            val favoriteId = selectedFavoriteId ?: return@setOnClickListener
-            val currentFavorite = viewModel.mapState.value.favoriteLocations
-                .firstOrNull { it.id == favoriteId } ?: return@setOnClickListener
-            showEditFavoriteNameDialog(currentFavorite.id, currentFavorite.name)
+            selectedFavorite()?.let { favorite ->
+                showLocationForm(
+                    favorite = favorite,
+                    latitude = favorite.latitude,
+                    longitude = favorite.longitude
+                )
+            }
         }
 
         binding.mapView.onCreate(savedInstanceState)
@@ -187,11 +269,13 @@ class MapFragment : Fragment() {
                 }
 
                 map.addOnMapLongClickListener { pointLatLng ->
-                    viewModel.addFavoriteLocation(
+                    selectedFavoriteId = null
+                    selectedMemberId = null
+                    showLocationForm(
+                        favorite = null,
                         latitude = pointLatLng.latitude,
                         longitude = pointLatLng.longitude
                     )
-                    Toast.makeText(requireContext(), R.string.favorite_added, Toast.LENGTH_SHORT).show()
                     true
                 }
             }
@@ -274,7 +358,9 @@ class MapFragment : Fragment() {
                         selectedFavoriteId = null
                     }
 
-                    renderBottomSheetInfo(state)
+                    if (currentBottomSheetMode != BottomSheetMode.FORM) {
+                        renderBottomSheetInfo(state)
+                    }
 
                     if (!::mapLibre.isInitialized) return@collect
 
@@ -331,28 +417,11 @@ class MapFragment : Fragment() {
         }
 
         if (selectedFavorite != null) {
-            binding.persistentBottomSheet.batteryInfoContainer.visibility = View.GONE
-            binding.persistentBottomSheet.locationInfoContainer.visibility = View.GONE
-            binding.persistentBottomSheet.networkInfoContainer.visibility = View.GONE
-            binding.persistentBottomSheet.profileName.text = selectedFavorite.name
-            binding.persistentBottomSheet.profileEmail.text = getString(R.string.favorite)
-            binding.persistentBottomSheet.profileImage.text = getInitial(selectedFavorite.name)
-            val favoriteBg = ResourcesCompat.getDrawable(
-                resources,
-                R.drawable.bg_circle_avatar,
-                requireContext().theme
-            )?.mutate()
-            binding.persistentBottomSheet.profileImage.background = favoriteBg
-            binding.persistentBottomSheet.profileImage.backgroundTintList = ColorStateList.valueOf(
-                Color.parseColor(FAVORITE_COLOR)
-            )
-            binding.persistentBottomSheet.favoriteActionsContainer.visibility = View.VISIBLE
+            renderFavoriteDetail(selectedFavorite)
             return
         }
 
-        binding.persistentBottomSheet.batteryInfoContainer.visibility = View.VISIBLE
-        binding.persistentBottomSheet.locationInfoContainer.visibility = View.VISIBLE
-        binding.persistentBottomSheet.networkInfoContainer.visibility = View.VISIBLE
+        showSheetSection(BottomSheetMode.PERSON)
 
         val selectedMember = selectedMemberId?.let { memberId ->
             state.activeMembers.firstOrNull { it.userId == memberId }
@@ -379,7 +448,6 @@ class MapFragment : Fragment() {
                 selectedMember.longitude
             )
             binding.persistentBottomSheet.networkValueText.text = selectedMember.internetStatus
-            binding.persistentBottomSheet.favoriteActionsContainer.visibility = View.GONE
             return
         }
 
@@ -395,7 +463,6 @@ class MapFragment : Fragment() {
         binding.persistentBottomSheet.batteryValueText.text = state.batteryInfo
         binding.persistentBottomSheet.locationValueText.text = state.locationInfo
         binding.persistentBottomSheet.networkValueText.text = state.networkInfo
-        binding.persistentBottomSheet.favoriteActionsContainer.visibility = View.GONE
     }
 
     private fun showBottomSheet(bottomSheetView: View) {
@@ -407,25 +474,196 @@ class MapFragment : Fragment() {
         }
     }
 
-    private fun showEditFavoriteNameDialog(favoriteId: Long, currentName: String) {
-        val input = EditText(requireContext()).apply {
-            setText(currentName)
-            hint = getString(R.string.favorite_name_hint)
-            setSelection(text.length)
+    private fun hideBottomSheet() {
+        currentBottomSheetMode = BottomSheetMode.HIDDEN
+        if (::bottomSheetBehavior.isInitialized) {
+            bottomSheetBehavior.state = BottomSheetBehavior.STATE_HIDDEN
+        }
+    }
+
+    private fun showSheetSection(mode: BottomSheetMode) {
+        currentBottomSheetMode = mode
+        binding.persistentBottomSheet.formContainer.visibility = if (mode == BottomSheetMode.FORM) View.VISIBLE else View.GONE
+        binding.persistentBottomSheet.detailContainer.visibility = if (mode == BottomSheetMode.DETAIL) View.VISIBLE else View.GONE
+        binding.persistentBottomSheet.memberInfoContainer.visibility = if (mode == BottomSheetMode.PERSON) View.VISIBLE else View.GONE
+    }
+
+    private fun showLocationForm(
+        favorite: FavoriteLocation?,
+        latitude: Double,
+        longitude: Double
+    ) {
+        cleanupUnsavedDraftPhotos()
+
+        editingFavoriteId = favorite?.id
+        draftExistingPhotoPaths = favorite?.photos?.map { it.filePath }?.toSet().orEmpty()
+        draftPhotoPaths.clear()
+        draftPhotoPaths += draftExistingPhotoPaths
+
+        binding.persistentBottomSheet.tvFormTitle.text = getString(
+            if (favorite == null) R.string.mark_location else R.string.edit_location
+        )
+        binding.persistentBottomSheet.etLocationName.setText(favorite?.name.orEmpty())
+        binding.persistentBottomSheet.etLocationDescription.setText(favorite?.description.orEmpty())
+        setFormCoordinates(latitude, longitude)
+        renderFormPhotos()
+        showSheetSection(BottomSheetMode.FORM)
+        showBottomSheet(binding.bottomSheetContainer)
+    }
+
+    private fun setFormCoordinates(latitude: Double, longitude: Double) {
+        binding.persistentBottomSheet.etLatitude.setText(String.format(Locale.US, "%.5f", latitude))
+        binding.persistentBottomSheet.etLongitude.setText(String.format(Locale.US, "%.5f", longitude))
+    }
+
+    private fun saveLocationForm() {
+        val name = binding.persistentBottomSheet.etLocationName.text.toString().trim()
+        if (name.isBlank()) {
+            Toast.makeText(requireContext(), R.string.location_name_required, Toast.LENGTH_SHORT).show()
+            return
         }
 
-        AlertDialog.Builder(requireContext())
-            .setTitle(R.string.edit_favorite_name)
-            .setView(input)
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.save) { _, _ ->
-                val newName = input.text.toString().trim()
-                if (newName.isNotBlank() && newName != currentName) {
-                    viewModel.renameFavoriteLocation(favoriteId, newName)
-                    Toast.makeText(requireContext(), R.string.favorite_name_updated, Toast.LENGTH_SHORT).show()
+        val latitude = binding.persistentBottomSheet.etLatitude.text.toString().toDoubleOrNull()
+        val longitude = binding.persistentBottomSheet.etLongitude.text.toString().toDoubleOrNull()
+        if (latitude == null || longitude == null) {
+            Toast.makeText(requireContext(), R.string.invalid_coordinates, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val description = binding.persistentBottomSheet.etLocationDescription.text.toString()
+        val locationId = editingFavoriteId
+        if (locationId == null) {
+            viewModel.addFavoriteLocation(
+                name = name,
+                description = description,
+                latitude = latitude,
+                longitude = longitude,
+                photoPaths = draftPhotoPaths
+            )
+            Toast.makeText(requireContext(), R.string.favorite_added, Toast.LENGTH_SHORT).show()
+        } else {
+            viewModel.updateFavoriteLocation(
+                id = locationId,
+                name = name,
+                description = description,
+                latitude = latitude,
+                longitude = longitude,
+                photoPaths = draftPhotoPaths
+            )
+            Toast.makeText(requireContext(), R.string.favorite_name_updated, Toast.LENGTH_SHORT).show()
+        }
+
+        editingFavoriteId = null
+        draftExistingPhotoPaths = emptySet()
+        draftPhotoPaths.clear()
+        hideBottomSheet()
+    }
+
+    private fun renderFavoriteDetail(favorite: FavoriteLocation) {
+        showSheetSection(BottomSheetMode.DETAIL)
+        binding.persistentBottomSheet.tvDetailName.text = favorite.name
+        binding.persistentBottomSheet.tvDetailCoordinates.text = String.format(
+            Locale.US,
+            "%.5f, %.5f",
+            favorite.latitude,
+            favorite.longitude
+        )
+        binding.persistentBottomSheet.tvDetailDescription.text =
+            favorite.description.ifBlank { getString(R.string.location_description_hint) }
+
+        binding.persistentBottomSheet.detailPhotoRow.removeAllViews()
+        if (favorite.photos.isEmpty()) {
+            binding.persistentBottomSheet.detailPhotoScroll.visibility = View.GONE
+            binding.persistentBottomSheet.tvNoPhotos.visibility = View.VISIBLE
+        } else {
+            binding.persistentBottomSheet.detailPhotoScroll.visibility = View.VISIBLE
+            binding.persistentBottomSheet.tvNoPhotos.visibility = View.GONE
+            favorite.photos.forEach { photo ->
+                binding.persistentBottomSheet.detailPhotoRow.addView(createPhotoThumbnail(photo.filePath, removable = false))
+            }
+        }
+    }
+
+    private fun renderFormPhotos() {
+        binding.persistentBottomSheet.formPhotoRow.removeAllViews()
+        binding.persistentBottomSheet.formPhotoScroll.visibility =
+            if (draftPhotoPaths.isEmpty()) View.GONE else View.VISIBLE
+
+        draftPhotoPaths.forEach { path ->
+            binding.persistentBottomSheet.formPhotoRow.addView(createPhotoThumbnail(path, removable = true))
+        }
+    }
+
+    private fun createPhotoThumbnail(filePath: String, removable: Boolean): ImageView {
+        val size = resources.getDimensionPixelSize(R.dimen.map_photo_thumbnail_size)
+        return ImageView(requireContext()).apply {
+            layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                marginEnd = resources.getDimensionPixelSize(R.dimen.map_photo_thumbnail_spacing)
+            }
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = ResourcesCompat.getDrawable(resources, R.drawable.bg_square_rounded_gray, requireContext().theme)
+            clipToOutline = true
+            setImageBitmap(BitmapFactory.decodeFile(filePath))
+            if (removable) {
+                setOnLongClickListener {
+                    draftPhotoPaths.remove(filePath)
+                    if (filePath !in draftExistingPhotoPaths) {
+                        runCatching { File(filePath).delete() }
+                    }
+                    renderFormPhotos()
+                    true
                 }
             }
-            .show()
+        }
+    }
+
+    private fun openCameraForDraftPhoto() {
+        runCatching {
+            val photoFile = createPhotoFile(requireContext())
+            pendingCameraFile = photoFile
+            val uri = FileProvider.getUriForFile(
+                requireContext(),
+                "${requireContext().packageName}.fileprovider",
+                photoFile
+            )
+            takePictureLauncher.launch(uri)
+        }.onFailure {
+            pendingCameraFile?.delete()
+            pendingCameraFile = null
+            Toast.makeText(requireContext(), R.string.camera_unavailable, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun openGoogleMapsNavigation(favorite: FavoriteLocation) {
+        val navigationUri = Uri.parse("google.navigation:q=${favorite.latitude},${favorite.longitude}")
+        val mapsIntent = Intent(Intent.ACTION_VIEW, navigationUri).apply {
+            setPackage("com.google.android.apps.maps")
+        }
+
+        try {
+            startActivity(mapsIntent)
+        } catch (_: ActivityNotFoundException) {
+            val fallbackUri = Uri.parse("geo:${favorite.latitude},${favorite.longitude}?q=${favorite.latitude},${favorite.longitude}(${Uri.encode(favorite.name)})")
+            startActivity(Intent(Intent.ACTION_VIEW, fallbackUri))
+        }
+    }
+
+    private fun selectedFavorite(): FavoriteLocation? {
+        val favoriteId = selectedFavoriteId ?: return null
+        return viewModel.mapState.value.favoriteLocations.firstOrNull { it.id == favoriteId }
+    }
+
+    private fun cleanupUnsavedDraftPhotos() {
+        if (currentBottomSheetMode != BottomSheetMode.FORM) return
+
+        draftPhotoPaths
+            .filter { it !in draftExistingPhotoPaths }
+            .forEach { runCatching { File(it).delete() } }
+        pendingCameraFile?.delete()
+        pendingCameraFile = null
+        editingFavoriteId = null
+        draftExistingPhotoPaths = emptySet()
+        draftPhotoPaths.clear()
     }
 
     private fun setupCustomMarker(style: Style) {
@@ -588,5 +826,12 @@ class MapFragment : Fragment() {
 
         // Fallback
         private val DEFAULT_INDONESIA_LOCATION = LatLng(-2.5489, 118.0149)
+    }
+
+    private enum class BottomSheetMode {
+        HIDDEN,
+        PERSON,
+        DETAIL,
+        FORM
     }
 }

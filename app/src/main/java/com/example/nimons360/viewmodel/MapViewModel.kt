@@ -194,12 +194,23 @@ class MapViewModel @Inject constructor(
         emitMapState()
     }
 
-    fun addFavoriteLocation(latitude: Double, longitude: Double) {
+    fun addFavoriteLocation(
+        name: String,
+        description: String,
+        latitude: Double,
+        longitude: Double,
+        photoPaths: List<String>
+    ) {
+        val trimmedName = name.trim()
+        if (trimmedName.isBlank()) return
+
         viewModelScope.launch {
             favoriteLocationRepository.addFavoriteLocation(
-                name = String.format(Locale.US, "%.5f, %.5f", latitude, longitude),
+                name = trimmedName,
+                description = description.trim(),
                 latitude = latitude,
-                longitude = longitude
+                longitude = longitude,
+                photoPaths = photoPaths
             )
         }
     }
@@ -210,14 +221,25 @@ class MapViewModel @Inject constructor(
         }
     }
 
-    fun renameFavoriteLocation(id: Long, name: String) {
+    fun updateFavoriteLocation(
+        id: Long,
+        name: String,
+        description: String,
+        latitude: Double,
+        longitude: Double,
+        photoPaths: List<String>
+    ) {
         val trimmedName = name.trim()
         if (trimmedName.isBlank()) return
 
         viewModelScope.launch {
-            favoriteLocationRepository.updateFavoriteLocationName(
+            favoriteLocationRepository.updateFavoriteLocation(
                 id = id,
-                name = trimmedName
+                name = trimmedName,
+                description = description.trim(),
+                latitude = latitude,
+                longitude = longitude,
+                photoPaths = photoPaths
             )
         }
     }
