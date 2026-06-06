@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -57,6 +58,7 @@ import com.example.nimons360.ui.families.components.LockedMembersCard
 import com.example.nimons360.ui.families.components.MemberLockNotice
 import com.example.nimons360.ui.families.components.MembersCard
 import com.example.nimons360.ui.families.components.SectionTitle
+import com.example.nimons360.ui.families.components.SendFamilyMessageBottomSheet
 import com.example.nimons360.ui.theme.Nimons360Theme
 import com.example.nimons360.viewmodel.FamilyDetailScreenState
 import com.example.nimons360.viewmodel.FamilyDetailViewModel
@@ -75,6 +77,8 @@ fun FamilyDetailScreen(
     var showJoinDialog by rememberSaveable(familyId) { mutableStateOf(false) }
     var showLeaveDialog by rememberSaveable(familyId) { mutableStateOf(false) }
     var joinCode by rememberSaveable(familyId) { mutableStateOf("") }
+    var showSendMessageSheet by rememberSaveable(familyId) { mutableStateOf(false) }
+    var notificationMessage by rememberSaveable(familyId) { mutableStateOf("") }
 
     LaunchedEffect(familyId) {
         viewModel.loadFamilyDetail(familyId = familyId)
@@ -83,6 +87,13 @@ fun FamilyDetailScreen(
     LaunchedEffect(viewModel) {
         viewModel.messages.collectLatest { message ->
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.familyNotificationSent.collectLatest {
+            showSendMessageSheet = false
+            notificationMessage = ""
         }
     }
 
@@ -121,6 +132,21 @@ fun FamilyDetailScreen(
             onDismiss = { showLeaveDialog = false },
             onLeaveClick = {
                 viewModel.leaveFamily()
+            }
+        )
+    }
+
+    if (family != null && showSendMessageSheet) {
+        SendFamilyMessageBottomSheet(
+            message = notificationMessage,
+            isSubmitting = uiState.isActionLoading,
+            onMessageChange = { notificationMessage = it },
+            onDismiss = {
+                showSendMessageSheet = false
+                notificationMessage = ""
+            },
+            onSendClick = {
+                viewModel.sendFamilyNotification(notificationMessage)
             }
         )
     }
@@ -174,7 +200,8 @@ fun FamilyDetailScreen(
                     ).show()
                 },
                 onJoinFamilyClick = { showJoinDialog = true },
-                onLeaveFamilyClick = { showLeaveDialog = true }
+                onLeaveFamilyClick = { showLeaveDialog = true },
+                onSendMessageClick = { showSendMessageSheet = true }
             )
             else -> FamilyDetailErrorState(
                 modifier = Modifier.weight(1f),
@@ -192,6 +219,7 @@ private fun FamilyDetailContent(
     onCopyFamilyCode: () -> Unit,
     onJoinFamilyClick: () -> Unit,
     onLeaveFamilyClick: () -> Unit,
+    onSendMessageClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -222,6 +250,23 @@ private fun FamilyDetailContent(
                 SectionTitle(text = stringResource(id = R.string.members))
                 Spacer(modifier = Modifier.height(8.dp))
                 MembersCard(members = family.members)
+                Spacer(modifier = Modifier.height(18.dp))
+                SectionTitle(text = stringResource(id = R.string.actions))
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !isActionLoading, onClick = onSendMessageClick),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.send_message),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
                 Spacer(modifier = Modifier.height(18.dp))
                 Text(
                     text = stringResource(id = R.string.leave_family),
@@ -346,7 +391,8 @@ private fun FamilyDetailMemberPreview() {
             isActionLoading = false,
             onCopyFamilyCode = {},
             onJoinFamilyClick = {},
-            onLeaveFamilyClick = {}
+            onLeaveFamilyClick = {},
+            onSendMessageClick = {}
         )
     }
 }
@@ -360,7 +406,8 @@ private fun FamilyDetailNonMemberPreview() {
             isActionLoading = false,
             onCopyFamilyCode = {},
             onJoinFamilyClick = {},
-            onLeaveFamilyClick = {}
+            onLeaveFamilyClick = {},
+            onSendMessageClick = {}
         )
     }
 }
