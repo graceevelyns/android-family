@@ -11,6 +11,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import android.widget.ArrayAdapter
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.res.ResourcesCompat
 import androidx.activity.result.contract.ActivityResultContracts
@@ -109,6 +110,11 @@ class MapFragment : Fragment() {
 
         val (bottomSheetView, behavior) = setupBottomSheet()
         bottomSheetBehavior = behavior
+        binding.persistentBottomSheet.greetingFamilySpinner.adapter = ArrayAdapter<String>(
+            requireContext(),
+            android.R.layout.simple_spinner_dropdown_item,
+            emptyList()
+        )
 
         binding.persistentBottomSheet.btnDeleteFavorite.setOnClickListener {
             val favoriteId = selectedFavoriteId ?: return@setOnClickListener
@@ -122,6 +128,13 @@ class MapFragment : Fragment() {
             val currentFavorite = viewModel.mapState.value.favoriteLocations
                 .firstOrNull { it.id == favoriteId } ?: return@setOnClickListener
             showEditFavoriteNameDialog(currentFavorite.id, currentFavorite.name)
+        }
+
+        binding.persistentBottomSheet.btnSendGreeting.setOnClickListener {
+            val family = viewModel.mapState.value.greetingFamilies.getOrNull(
+                binding.persistentBottomSheet.greetingFamilySpinner.selectedItemPosition
+            ) ?: return@setOnClickListener
+            viewModel.sendGreeting(family.id)
         }
 
         binding.mapView.onCreate(savedInstanceState)
@@ -148,6 +161,7 @@ class MapFragment : Fragment() {
                             ?.toLongOrNull()
 
                         selectedMemberId = null
+                        viewModel.clearGreeting()
                         renderBottomSheetInfo(viewModel.mapState.value)
                         showBottomSheet(bottomSheetView)
                         return@addOnMapClickListener true
@@ -164,6 +178,7 @@ class MapFragment : Fragment() {
                         selectedMemberId = runCatching {
                             memberFeatures.first().getNumberProperty(PROP_USER_ID).toInt()
                         }.getOrNull()
+                        selectedMemberId?.let(viewModel::prepareGreeting)
                         renderBottomSheetInfo(viewModel.mapState.value)
                         showBottomSheet(bottomSheetView)
                         return@addOnMapClickListener true
@@ -178,6 +193,7 @@ class MapFragment : Fragment() {
                     if (selfFeatures.isNotEmpty()) {
                         selectedFavoriteId = null
                         selectedMemberId = null
+                        viewModel.clearGreeting()
                         renderBottomSheetInfo(viewModel.mapState.value)
                         showBottomSheet(bottomSheetView)
                         return@addOnMapClickListener true
@@ -323,6 +339,14 @@ class MapFragment : Fragment() {
                 }
             }
         }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.messages.collect { message ->
+                    Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     private fun renderBottomSheetInfo(state: com.example.nimons360.viewmodel.UserMapState) {
@@ -347,6 +371,7 @@ class MapFragment : Fragment() {
                 Color.parseColor(FAVORITE_COLOR)
             )
             binding.persistentBottomSheet.favoriteActionsContainer.visibility = View.VISIBLE
+            binding.persistentBottomSheet.greetingContainer.visibility = View.GONE
             return
         }
 
@@ -380,6 +405,7 @@ class MapFragment : Fragment() {
             )
             binding.persistentBottomSheet.networkValueText.text = selectedMember.internetStatus
             binding.persistentBottomSheet.favoriteActionsContainer.visibility = View.GONE
+            renderGreeting(state)
             return
         }
 
@@ -396,6 +422,33 @@ class MapFragment : Fragment() {
         binding.persistentBottomSheet.locationValueText.text = state.locationInfo
         binding.persistentBottomSheet.networkValueText.text = state.networkInfo
         binding.persistentBottomSheet.favoriteActionsContainer.visibility = View.GONE
+        binding.persistentBottomSheet.greetingContainer.visibility = View.GONE
+    }
+
+    private fun renderGreeting(state: com.example.nimons360.viewmodel.UserMapState) {
+        val sheet = binding.persistentBottomSheet
+        sheet.greetingContainer.visibility = View.VISIBLE
+        sheet.greetingMessageText.text = state.greetingMessage
+        sheet.btnSendGreeting.isEnabled =
+            state.greetingFamilies.isNotEmpty() && !state.isGreetingLoading
+        sheet.btnSendGreeting.text = if (state.isGreetingLoading) {
+            getString(R.string.loading)
+        } else {
+            getString(R.string.send_greeting)
+        }
+
+        val names = state.greetingFamilies.map { it.name }
+        val adapter = sheet.greetingFamilySpinner.adapter
+        val currentNames = (0 until adapter.count).map { adapter.getItem(it).toString() }
+        if (currentNames != names) {
+            sheet.greetingFamilySpinner.adapter = ArrayAdapter(
+                requireContext(),
+                android.R.layout.simple_spinner_dropdown_item,
+                names
+            )
+        }
+        sheet.greetingFamilySpinner.visibility =
+            if (names.size > 1) View.VISIBLE else View.GONE
     }
 
     private fun showBottomSheet(bottomSheetView: View) {
