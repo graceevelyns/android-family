@@ -39,6 +39,7 @@ import androidx.navigation.navArgument
 import com.example.nimons360.service.LiveTrackingForegroundService
 import com.example.nimons360.data.auth.SessionManager
 import com.example.nimons360.data.repository.IDeviceStatusRepository
+import com.example.nimons360.data.repository.INotificationRepository
 import com.example.nimons360.ui.auth.LoginActivity
 import com.example.nimons360.ui.components.BottomNavDestination
 import com.example.nimons360.ui.components.MainBottomBar
@@ -62,6 +63,9 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var deviceStatusRepository: IDeviceStatusRepository
 
+    @Inject
+    lateinit var notificationRepository: INotificationRepository
+
     private val requestTrackingPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -81,6 +85,9 @@ class MainActivity : AppCompatActivity() {
         observeSessionExpiry()
         observeNetworkStatus()
         requestTrackingPermissionsIfNeeded()
+        lifecycleScope.launch {
+            notificationRepository.syncSubscriptionIfEnabled()
+        }
 
         setContent {
             Nimons360Theme {
@@ -99,10 +106,6 @@ class MainActivity : AppCompatActivity() {
             Manifest.permission.ACCESS_FINE_LOCATION,
             Manifest.permission.ACCESS_COARSE_LOCATION
         )
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissions += Manifest.permission.POST_NOTIFICATIONS
-        }
 
         requestTrackingPermissionLauncher.launch(permissions.toTypedArray())
     }

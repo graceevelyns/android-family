@@ -20,6 +20,13 @@ import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
+import com.example.nimons360.data.api.dto.SendFamilyNotificationRequest
+import com.example.nimons360.data.api.dto.SendFamilyNotificationResponse
+import com.example.nimons360.data.api.dto.SendGreetingRequest
+import com.example.nimons360.data.api.dto.SendGreetingResponse
+import com.example.nimons360.data.api.dto.SubscribeNotificationRequest
+import com.example.nimons360.data.api.dto.SubscribeNotificationResponse
+import com.example.nimons360.data.api.dto.UnsubscribeNotificationResponse
 
 interface ApiService {
 
@@ -64,4 +71,22 @@ interface ApiService {
     suspend fun leaveFamily(
         @Body request: LeaveFamilyRequest
     ): Response<BaseResponse<LeaveFamilyResponse>>
+
+    @POST("/api/notifications/subscribe")
+    suspend fun subscribeNotifications(
+        @Body request: SubscribeNotificationRequest
+    ): Response<BaseResponse<SubscribeNotificationResponse>>
+
+    @POST("/api/notifications/unsubscribe")
+    suspend fun unsubscribeNotifications(): Response<BaseResponse<UnsubscribeNotificationResponse>>
+
+    @POST("/api/notifications/send")
+    suspend fun sendFamilyNotification(
+        @Body request: SendFamilyNotificationRequest
+    ): Response<BaseResponse<SendFamilyNotificationResponse>>
+
+    @POST("/api/notifications/greeting")
+    suspend fun sendGreeting(
+        @Body request: SendGreetingRequest
+    ): Response<BaseResponse<SendGreetingResponse>>
 }

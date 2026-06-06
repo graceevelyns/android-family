@@ -164,3 +164,44 @@ data class LeaveFamilyResponse(
     val left: Boolean
 )
 
+// Notification DTOs
+data class SubscribeNotificationRequest(
+    @SerializedName("fcmToken")
+    val fcmToken: String
+)
+
+data class SubscribeNotificationResponse(
+    @SerializedName("subscribed")
+    val subscribed: Boolean
+)
+
+data class UnsubscribeNotificationResponse(
+    @SerializedName("unsubscribed")
+    val unsubscribed: Boolean
+)
+
+data class SendFamilyNotificationRequest(
+    @SerializedName("familyId")
+    val familyId: Int,
+    @SerializedName("message")
+    val message: String
+)
+
+data class SendFamilyNotificationResponse(
+    @SerializedName("sent")
+    val sent: Boolean
+)
+
+data class SendGreetingRequest(
+    @SerializedName("familyId")
+    val familyId: Int,
+    @SerializedName("targetUserId")
+    val targetUserId: Int,
+    @SerializedName("message")
+    val message: String
+)
+
+data class SendGreetingResponse(
+    @SerializedName("delivered")
+    val delivered: Boolean
+)
