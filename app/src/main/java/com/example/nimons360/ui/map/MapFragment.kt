@@ -573,14 +573,23 @@ class MapFragment : Fragment() {
     private fun renderGreeting(state: com.example.nimons360.viewmodel.UserMapState) {
         val sheet = binding.personBottomSheet
         sheet.greetingContainer.visibility = View.VISIBLE
-        sheet.greetingMessageText.text = state.greetingMessage
+        val greetingLabel = greetingLabelFromMessage(state.greetingMessage)
+        sheet.greetingMessageText.text = if (greetingLabel.isBlank()) {
+            state.greetingMessage
+        } else {
+            "$greetingLabel!"
+        }
         sheet.greetingMetaText.text = greetingMetaText()
         sheet.btnSendGreeting.isEnabled =
             state.greetingFamilies.isNotEmpty() && !state.isGreetingLoading
         sheet.btnSendGreeting.text = if (state.isGreetingLoading) {
             getString(R.string.loading)
         } else {
-            getString(R.string.send_greeting)
+            if (greetingLabel.isBlank()) {
+                getString(R.string.send_greeting)
+            } else {
+                getString(R.string.send_greeting_with_label, greetingLabel)
+            }
         }
 
         val names = state.greetingFamilies.map { it.name }
@@ -595,6 +604,12 @@ class MapFragment : Fragment() {
         }
         sheet.greetingFamilySpinner.visibility =
             if (names.size > 1) View.VISIBLE else View.GONE
+    }
+
+    private fun greetingLabelFromMessage(message: String): String {
+        return message.substringBefore(',', missingDelimiterValue = message)
+            .removeSuffix("!")
+            .trim()
     }
 
     private fun greetingMetaText(): String {
