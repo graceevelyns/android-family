@@ -18,10 +18,11 @@
         android:elevation="8dp" />
 
     <FrameLayout
-        android:id="@+id/bottomSheetContainer"
+        android:id="@+id/formBottomSheetContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
+        android:layout_marginTop="80dp"
         android:layout_marginEnd="12dp"
         android:paddingBottom="12dp"
         android:clipToPadding="false"
@@ -37,6 +38,46 @@
             android:layout_height="wrap_content" />
     </FrameLayout>
 
+    <FrameLayout
+        android:id="@+id/favoriteBottomSheetContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:paddingBottom="12dp"
+        android:clipToPadding="false"
+        app:behavior_hideable="true"
+        app:behavior_peekHeight="0dp"
+        app:behavior_skipCollapsed="true"
+        app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
+
+        <include
+            android:id="@+id/favoriteBottomSheet"
+            layout="@layout/bottom_sheet_favorite_detail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/personBottomSheetContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:paddingBottom="12dp"
+        android:clipToPadding="false"
+        app:behavior_hideable="true"
+        app:behavior_peekHeight="0dp"
+        app:behavior_skipCollapsed="true"
+        app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
+
+        <include
+            android:id="@+id/personBottomSheet"
+            layout="@layout/bottom_sheet_person_detail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </FrameLayout>
+
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabMyLocation"
         android:layout_width="wrap_content"
@@ -45,7 +86,7 @@
         android:src="@drawable/ic_map_pin_24"
         android:contentDescription="@string/find_my_location"
 
-        app:layout_anchor="@id/bottomSheetContainer"
+        app:layout_anchor="@id/formBottomSheetContainer"
         app:layout_anchorGravity="top|end"/>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
