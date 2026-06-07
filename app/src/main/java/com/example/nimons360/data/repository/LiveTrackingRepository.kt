@@ -171,6 +171,7 @@ class LiveTrackingRepository @Inject constructor(
                 batteryLevel = payload.batteryLevel,
                 isCharging = payload.isCharging,
                 internetStatus = payload.internetStatus,
+                profileImageUrl = payload.profileImageUrl,
                 metadata = payload.metadata,
                 lastUpdatedAtMillis = lastUpdated
             )

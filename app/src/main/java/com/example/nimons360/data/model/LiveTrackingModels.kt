@@ -23,6 +23,7 @@ data class ActiveMemberPresence(
     val batteryLevel: Int,
     val isCharging: Boolean,
     val internetStatus: String,
+    val profileImageUrl: String?,
     val metadata: Map<String, Any?>,
     val lastUpdatedAtMillis: Long
 )
@@ -83,6 +84,8 @@ internal data class IncomingMemberPresencePayload(
     val isCharging: Boolean,
     @SerializedName("internetStatus")
     val internetStatus: String,
+    @SerializedName("profileImageUrl")
+    val profileImageUrl: String? = null,
     @SerializedName("metadata")
     val metadata: Map<String, Any?> = emptyMap()
 )
