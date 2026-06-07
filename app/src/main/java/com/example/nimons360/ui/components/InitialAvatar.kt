@@ -66,12 +66,13 @@ fun ProfileAvatar(
     name: String,
     index: Int,
     profileImageUrl: String?,
+    profileImageCacheKey: String? = null,
     modifier: Modifier = Modifier,
     sizeDp: Int = 40,
     textSize: TextUnit = 20.sp,
     contentDescription: String? = name
 ) {
-    val normalizedUrl = normalizeProfileImageUrl(profileImageUrl)
+    val normalizedUrl = normalizeProfileImageUrl(profileImageUrl, profileImageCacheKey)
     val failedUrl = remember { mutableStateOf<String?>(null) }
 
     if (normalizedUrl == null || failedUrl.value == normalizedUrl) {
@@ -124,16 +125,26 @@ fun avatarColor(index: Int): Color {
     return colors[index % colors.size]
 }
 
-private fun normalizeProfileImageUrl(profileImageUrl: String?): String? {
+private fun normalizeProfileImageUrl(profileImageUrl: String?, cacheKey: String?): String? {
     val trimmedUrl = profileImageUrl?.trim().orEmpty()
     if (trimmedUrl.isBlank()) return null
 
-    return when {
+    val normalizedUrl = when {
         trimmedUrl.startsWith("http://", ignoreCase = true) ||
             trimmedUrl.startsWith("https://", ignoreCase = true) -> trimmedUrl
         trimmedUrl.startsWith("/") -> "$API_BASE_URL$trimmedUrl"
         else -> "$API_BASE_URL/$trimmedUrl"
     }
+
+    return normalizedUrl.withCacheKey(cacheKey)
+}
+
+private fun String.withCacheKey(cacheKey: String?): String {
+    val safeCacheKey = cacheKey?.trim().orEmpty()
+    if (safeCacheKey.isBlank()) return this
+
+    val separator = if (contains("?")) "&" else "?"
+    return "$this${separator}v=$safeCacheKey"
 }
 
 private const val API_BASE_URL = "https://mad.labpro.hmif.dev"

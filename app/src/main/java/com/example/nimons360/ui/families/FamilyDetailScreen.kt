@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -30,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -63,6 +65,7 @@ import com.example.nimons360.ui.families.components.LockedMembersCard
 import com.example.nimons360.ui.families.components.MemberLockNotice
 import com.example.nimons360.ui.families.components.MembersCard
 import com.example.nimons360.ui.families.components.SectionTitle
+import com.example.nimons360.ui.families.components.SendFamilyMessageBottomSheet
 import com.example.nimons360.ui.theme.Nimons360Theme
 import com.example.nimons360.viewmodel.FamilyDetailScreenState
 import com.example.nimons360.viewmodel.FamilyDetailViewModel
@@ -82,6 +85,8 @@ fun FamilyDetailScreen(
     var showJoinDialog by rememberSaveable(familyId) { mutableStateOf(false) }
     var showLeaveDialog by rememberSaveable(familyId) { mutableStateOf(false) }
     var joinCode by rememberSaveable(familyId) { mutableStateOf(initialFamilyCode.orEmpty()) }
+    var showSendMessageSheet by rememberSaveable(familyId) { mutableStateOf(false) }
+    var notificationMessage by rememberSaveable(familyId) { mutableStateOf("") }
 
     LaunchedEffect(familyId) {
         viewModel.loadFamilyDetail(familyId = familyId)
@@ -96,6 +101,13 @@ fun FamilyDetailScreen(
     LaunchedEffect(viewModel) {
         viewModel.messages.collectLatest { message ->
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.familyNotificationSent.collectLatest {
+            showSendMessageSheet = false
+            notificationMessage = ""
         }
     }
 
@@ -134,6 +146,21 @@ fun FamilyDetailScreen(
             onDismiss = { showLeaveDialog = false },
             onLeaveClick = {
                 viewModel.leaveFamily()
+            }
+        )
+    }
+
+    if (family != null && showSendMessageSheet) {
+        SendFamilyMessageBottomSheet(
+            message = notificationMessage,
+            isSubmitting = uiState.isActionLoading,
+            onMessageChange = { notificationMessage = it },
+            onDismiss = {
+                showSendMessageSheet = false
+                notificationMessage = ""
+            },
+            onSendClick = {
+                viewModel.sendFamilyNotification(notificationMessage)
             }
         )
     }
@@ -190,7 +217,8 @@ fun FamilyDetailScreen(
                     shareFamilyLink(context, family)
                 },
                 onJoinFamilyClick = { showJoinDialog = true },
-                onLeaveFamilyClick = { showLeaveDialog = true }
+                onLeaveFamilyClick = { showLeaveDialog = true },
+                onSendMessageClick = { showSendMessageSheet = true }
             )
             else -> FamilyDetailErrorState(
                 modifier = Modifier.weight(1f),
@@ -209,6 +237,7 @@ private fun FamilyDetailContent(
     onShareFamilyLink: () -> Unit,
     onJoinFamilyClick: () -> Unit,
     onLeaveFamilyClick: () -> Unit,
+    onSendMessageClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -251,6 +280,39 @@ private fun FamilyDetailContent(
                     Spacer(modifier = Modifier.height(18.dp))
                 }
 
+                SectionTitle(text = stringResource(id = R.string.actions))
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !isActionLoading, onClick = onSendMessageClick),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .background(Color(0xFFE3EEFF), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "💬",
+                                fontSize = 16.sp
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = stringResource(id = R.string.send_message),
+                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(18.dp))
                 Text(
                     text = stringResource(id = R.string.leave_family),
                     color = MaterialTheme.colorScheme.error,
@@ -445,7 +507,8 @@ private fun FamilyDetailMemberPreview() {
             onCopyFamilyCode = {},
             onShareFamilyLink = {},
             onJoinFamilyClick = {},
-            onLeaveFamilyClick = {}
+            onLeaveFamilyClick = {},
+            onSendMessageClick = {}
         )
     }
 }
@@ -460,7 +523,8 @@ private fun FamilyDetailNonMemberPreview() {
             onCopyFamilyCode = {},
             onShareFamilyLink = {},
             onJoinFamilyClick = {},
-            onLeaveFamilyClick = {}
+            onLeaveFamilyClick = {},
+            onSendMessageClick = {}
         )
     }
 }

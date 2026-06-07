@@ -38,6 +38,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ExperimentalMaterial3Api
 import com.example.nimons360.R
 
 @Composable
@@ -269,6 +272,57 @@ internal fun LeaveFamilyDialog(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+internal fun SendFamilyMessageBottomSheet(
+    message: String,
+    isSubmitting: Boolean,
+    onMessageChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onSendClick: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
+            Text(
+                text = stringResource(id = R.string.send_message),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold)
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            OutlinedTextField(
+                value = message,
+                onValueChange = onMessageChange,
+                enabled = !isSubmitting,
+                label = { Text(text = stringResource(id = R.string.message)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(id = R.string.send_message_family_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.secondary
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(onClick = onDismiss, enabled = !isSubmitting) {
+                    Text(text = stringResource(id = R.string.cancel))
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Button(
+                    onClick = onSendClick,
+                    enabled = message.isNotBlank() && !isSubmitting
+                ) {
+                    Text(text = stringResource(id = R.string.send))
+                }
+            }
+            Spacer(modifier = Modifier.height(18.dp))
         }
     }
 }

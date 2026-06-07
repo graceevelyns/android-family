@@ -1,21 +1,32 @@
 package com.example.nimons360.viewmodel
 
+import android.content.Context
 import android.location.Location
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.nimons360.data.model.ActiveMemberPresence
 import com.example.nimons360.data.model.FavoriteLocation
+import com.example.nimons360.data.model.greetingMessage
+import com.example.nimons360.R
 import com.example.nimons360.data.repository.ICompassRepository
 import com.example.nimons360.data.repository.IDeviceStatusRepository
 import com.example.nimons360.data.repository.IFavoriteLocationRepository
 import com.example.nimons360.data.repository.ILiveTrackingRepository
 import com.example.nimons360.data.repository.ILocationRepository
 import com.example.nimons360.data.repository.IProfileRepository
+import com.example.nimons360.data.repository.IFamiliesRepository
+import com.example.nimons360.data.repository.INotificationRepository
+import com.example.nimons360.data.repository.MyFamiliesLoadResult
+import com.example.nimons360.data.repository.NotificationActionResult
 import com.example.nimons360.data.repository.ProfileResult
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -33,9 +44,16 @@ data class UserMapState(
     val currentUserName: String = "Nimons User",
     val currentUserEmail: String = "-",
     val currentUserProfileImageUrl: String? = null,
+    val currentUserProfileUpdatedAt: String? = null,
     val activeMembers: List<ActiveMemberPresence> = emptyList(),
-    val favoriteLocations: List<FavoriteLocation> = emptyList()
+    val favoriteLocations: List<FavoriteLocation> = emptyList(),
+    val greetingTargetUserId: Int? = null,
+    val greetingMessage: String = "",
+    val greetingFamilies: List<GreetingFamilyOption> = emptyList(),
+    val isGreetingLoading: Boolean = false
 )
+
+data class GreetingFamilyOption(val id: Int, val name: String)
 
 @HiltViewModel
 class MapViewModel @Inject constructor(
@@ -44,11 +62,16 @@ class MapViewModel @Inject constructor(
     private val deviceStatusRepository: IDeviceStatusRepository,
     private val liveTrackingRepository: ILiveTrackingRepository,
     private val profileRepository: IProfileRepository,
-    private val favoriteLocationRepository: IFavoriteLocationRepository
+    private val favoriteLocationRepository: IFavoriteLocationRepository,
+    private val familiesRepository: IFamiliesRepository,
+    private val notificationRepository: INotificationRepository,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _mapState = MutableStateFlow(UserMapState())
     val mapState: StateFlow<UserMapState> = _mapState.asStateFlow()
+    private val _messages = MutableSharedFlow<String>()
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
 
     private var locationJob: Job? = null
     private var headingJob: Job? = null
@@ -70,10 +93,24 @@ class MapViewModel @Inject constructor(
     private var lastCurrentUserName: String = "Nimons User"
     private var lastCurrentUserEmail: String = "-"
     private var lastCurrentUserProfileImageUrl: String? = null
+    private var lastCurrentUserProfileUpdatedAt: String? = null
     private var lastActiveMembers: List<ActiveMemberPresence> = emptyList()
     private var lastFavoriteLocations: List<FavoriteLocation> = emptyList()
+    private var lastGreetingTargetUserId: Int? = null
+    private var lastGreetingMessage: String = ""
+    private var lastGreetingFamilies: List<GreetingFamilyOption> = emptyList()
+    private var isGreetingLoading: Boolean = false
 
     init {
+        viewModelScope.launch {
+            profileRepository.profileUpdates.collect { profile ->
+                if (profile != null) {
+                    applyCurrentUserProfile(profile)
+                    emitMapState()
+                }
+            }
+        }
+
         favoriteLocationsJob = viewModelScope.launch {
             favoriteLocationRepository.observeFavoriteLocations().collect { favorites ->
                 lastFavoriteLocations = favorites
@@ -87,12 +124,7 @@ class MapViewModel @Inject constructor(
         profileJob = viewModelScope.launch {
             when (val profileResult = profileRepository.getProfile()) {
                 is ProfileResult.Success -> {
-                    val fullName = profileResult.profile.fullName.trim()
-                    if (fullName.isNotEmpty()) {
-                        lastCurrentUserName = fullName
-                    }
-                    lastCurrentUserEmail = profileResult.profile.email
-                    lastCurrentUserProfileImageUrl = profileResult.profile.profileImageUrl
+                    applyCurrentUserProfile(profileResult.profile)
                     emitMapState()
                 }
                 is ProfileResult.Error -> Unit
@@ -193,6 +225,7 @@ class MapViewModel @Inject constructor(
         lastCurrentUserName = "Nimons User"
         lastCurrentUserEmail = "-"
         lastCurrentUserProfileImageUrl = null
+        lastCurrentUserProfileUpdatedAt = null
         lastActiveMembers = emptyList()
 
         emitMapState()
@@ -250,6 +283,72 @@ class MapViewModel @Inject constructor(
         }
     }
 
+    fun prepareGreeting(targetUserId: Int) {
+        val member = lastActiveMembers.firstOrNull { it.userId == targetUserId } ?: return
+        lastGreetingTargetUserId = targetUserId
+        lastGreetingMessage = greetingMessage(member.fullName)
+        lastGreetingFamilies = emptyList()
+        isGreetingLoading = true
+        emitMapState()
+
+        viewModelScope.launch {
+            when (val result = familiesRepository.getMyFamiliesFull()) {
+                is MyFamiliesLoadResult.Success -> {
+                    if (lastGreetingTargetUserId != targetUserId) return@launch
+                    lastGreetingFamilies = result.families
+                        .filter { family -> family.members.any { it.id == targetUserId } }
+                        .map { family -> GreetingFamilyOption(family.id, family.name) }
+                    if (lastGreetingFamilies.isEmpty()) {
+                        _messages.emit(context.getString(R.string.no_shared_family))
+                    }
+                }
+                is MyFamiliesLoadResult.Error -> {
+                    if (lastGreetingTargetUserId != targetUserId) return@launch
+                    _messages.emit(
+                        result.error.toUserMessage(context, R.string.error_load_greeting_families_format)
+                    )
+                }
+            }
+            isGreetingLoading = false
+            emitMapState()
+        }
+    }
+
+    fun clearGreeting() {
+        lastGreetingTargetUserId = null
+        lastGreetingMessage = ""
+        lastGreetingFamilies = emptyList()
+        isGreetingLoading = false
+        emitMapState()
+    }
+
+    fun sendGreeting(familyId: Int) {
+        val targetUserId = lastGreetingTargetUserId ?: return
+        if (lastGreetingMessage.isBlank() || isGreetingLoading) return
+        isGreetingLoading = true
+        emitMapState()
+        viewModelScope.launch {
+            when (
+                val result = notificationRepository.sendGreeting(
+                    familyId = familyId,
+                    targetUserId = targetUserId,
+                    message = lastGreetingMessage
+                )
+            ) {
+                NotificationActionResult.Success -> {
+                    _messages.emit(context.getString(R.string.greeting_sent))
+                }
+                is NotificationActionResult.Error -> {
+                    _messages.emit(
+                        result.error.toUserMessage(context, R.string.error_send_greeting_format)
+                    )
+                }
+            }
+            isGreetingLoading = false
+            emitMapState()
+        }
+    }
+
     private fun emitMapState() {
         _mapState.value = UserMapState(
             location = lastLocation,
@@ -263,9 +362,24 @@ class MapViewModel @Inject constructor(
             currentUserName = lastCurrentUserName,
             currentUserEmail = lastCurrentUserEmail,
             currentUserProfileImageUrl = lastCurrentUserProfileImageUrl,
+            currentUserProfileUpdatedAt = lastCurrentUserProfileUpdatedAt,
             activeMembers = lastActiveMembers,
-            favoriteLocations = lastFavoriteLocations
+            favoriteLocations = lastFavoriteLocations,
+            greetingTargetUserId = lastGreetingTargetUserId,
+            greetingMessage = lastGreetingMessage,
+            greetingFamilies = lastGreetingFamilies,
+            isGreetingLoading = isGreetingLoading
         )
+    }
+
+    private fun applyCurrentUserProfile(profile: com.example.nimons360.data.api.dto.ProfileResponse) {
+        val fullName = profile.fullName.trim()
+        if (fullName.isNotEmpty()) {
+            lastCurrentUserName = fullName
+        }
+        lastCurrentUserEmail = profile.email
+        lastCurrentUserProfileImageUrl = profile.profileImageUrl
+        lastCurrentUserProfileUpdatedAt = profile.updatedAt
     }
 
 

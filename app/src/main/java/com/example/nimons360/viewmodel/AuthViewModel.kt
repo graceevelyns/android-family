@@ -31,7 +31,10 @@ class AuthViewModel @Inject constructor(
     val loginState: StateFlow<AuthState> = _loginState.asStateFlow()
 
     fun login(email: String, password: String) {
-        if (email.isBlank() || password.isBlank()) {
+        val normalizedEmail = email.trim()
+        val normalizedPassword = password.trim()
+
+        if (normalizedEmail.isBlank() || normalizedPassword.isBlank()) {
             _loginState.value = AuthState.Error("Email and password cannot be empty")
             return
         }
@@ -39,7 +42,7 @@ class AuthViewModel @Inject constructor(
         _loginState.value = AuthState.Loading
 
         viewModelScope.launch {
-            when (val result = authRepository.login(email = email, password = password)) {
+            when (val result = authRepository.login(email = normalizedEmail, password = normalizedPassword)) {
                 is LoginResult.Success -> {
                     _loginState.value = AuthState.Success
                 }

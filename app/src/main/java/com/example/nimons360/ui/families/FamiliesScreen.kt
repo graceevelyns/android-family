@@ -146,7 +146,8 @@ fun FamiliesScreen(
                 title = stringResource(id = R.string.families),
                 initial = initial,
                 onProfileClick = onProfileClick,
-                profileImageUrl = profile?.profileImageUrl
+                profileImageUrl = profile?.profileImageUrl,
+                profileImageCacheKey = profile?.updatedAt
             )
         }
     ) { paddingValues ->

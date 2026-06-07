@@ -24,6 +24,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.ArrayAdapter
+import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.content.res.ResourcesCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.collectAsState
@@ -66,6 +68,8 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 import java.net.URL
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @AndroidEntryPoint
@@ -152,7 +156,8 @@ class MapFragment : Fragment() {
                     initial = getInitial(state.currentUserName),
                     onProfileClick = { _onProfileClickListener?.invoke() },
                     isFloating = true,
-                    profileImageUrl = state.currentUserProfileImageUrl
+                    profileImageUrl = state.currentUserProfileImageUrl,
+                    profileImageCacheKey = state.currentUserProfileUpdatedAt
                 )
             }
         }
@@ -172,14 +177,17 @@ class MapFragment : Fragment() {
         formBottomSheetBehavior = setupBottomSheet(binding.formBottomSheetContainer)
         favoriteBottomSheetBehavior = setupBottomSheet(binding.favoriteBottomSheetContainer)
         personBottomSheetBehavior = setupBottomSheet(binding.personBottomSheetContainer)
+        binding.personBottomSheet.greetingFamilySpinner.adapter = ArrayAdapter<String>(
+            requireContext(),
+            android.R.layout.simple_spinner_dropdown_item,
+            emptyList()
+        )
 
-        binding.persistentBottomSheet.btnCloseBottomSheet.setOnClickListener {
-            cleanupUnsavedDraftPhotos()
+        binding.personBottomSheet.btnClosePersonSheet.setOnClickListener {
+            viewModel.clearGreeting()
             hideBottomSheet()
         }
-        binding.favoriteBottomSheet.btnCloseFavoriteSheet.setOnClickListener {
-            hideBottomSheet()
-        }
+
         binding.persistentBottomSheet.btnCancelLocation.setOnClickListener {
             cleanupUnsavedDraftPhotos()
             hideBottomSheet()
@@ -228,6 +236,13 @@ class MapFragment : Fragment() {
             }
         }
 
+        binding.personBottomSheet.btnSendGreeting.setOnClickListener {
+            val family = viewModel.mapState.value.greetingFamilies.getOrNull(
+                binding.personBottomSheet.greetingFamilySpinner.selectedItemPosition
+            ) ?: return@setOnClickListener
+            viewModel.sendGreeting(family.id)
+        }
+
         binding.mapView.onCreate(savedInstanceState)
 
         binding.mapView.getMapAsync { map ->
@@ -253,6 +268,7 @@ class MapFragment : Fragment() {
                             ?.toLongOrNull()
 
                         selectedMemberId = null
+                        viewModel.clearGreeting()
                         renderBottomSheetInfo(viewModel.mapState.value)
                         showBottomSheet(favoriteBottomSheetBehavior, binding.favoriteBottomSheetContainer)
                         return@addOnMapClickListener true
@@ -269,6 +285,7 @@ class MapFragment : Fragment() {
                         selectedMemberId = runCatching {
                             memberFeatures.first().getNumberProperty(PROP_USER_ID).toInt()
                         }.getOrNull()
+                        selectedMemberId?.let(viewModel::prepareGreeting)
                         renderBottomSheetInfo(viewModel.mapState.value)
                         showBottomSheet(personBottomSheetBehavior, binding.personBottomSheetContainer)
                         return@addOnMapClickListener true
@@ -283,6 +300,7 @@ class MapFragment : Fragment() {
                     if (selfFeatures.isNotEmpty()) {
                         selectedFavoriteId = null
                         selectedMemberId = null
+                        viewModel.clearGreeting()
                         renderBottomSheetInfo(viewModel.mapState.value)
                         showBottomSheet(personBottomSheetBehavior, binding.personBottomSheetContainer)
                         return@addOnMapClickListener true
@@ -321,7 +339,9 @@ class MapFragment : Fragment() {
         behavior.isHideable = true
         behavior.skipCollapsed = true
         behavior.state = BottomSheetBehavior.STATE_HIDDEN
-        if (bottomSheetView.id == R.id.formBottomSheetContainer) {
+        if (bottomSheetView.id == R.id.formBottomSheetContainer ||
+            bottomSheetView.id == R.id.favoriteBottomSheetContainer
+        ) {
             behavior.maxHeight = resources.displayMetrics.heightPixels - dpToPx(80)
         }
 
@@ -407,13 +427,21 @@ class MapFragment : Fragment() {
                 }
             }
         }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.messages.collect { message ->
+                    Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     private fun renderMapSources(state: com.example.nimons360.viewmodel.UserMapState) {
         if (!::mapLibre.isInitialized) return
         val style = mapLibre.style ?: return
 
-        updateSelfMarkerImage(style, state.currentUserProfileImageUrl)
+        updateSelfMarkerImage(style, state.currentUserProfileImageUrl, state.currentUserProfileUpdatedAt)
 
         style.getSourceAs<GeoJsonSource>(MEMBERS_SOURCE_ID)?.setGeoJson(
             FeatureCollection.fromFeatures(
@@ -447,13 +475,16 @@ class MapFragment : Fragment() {
             Point.fromLngLat(location.longitude, location.latitude)
         ).apply {
             addNumberProperty("heading", state.heading)
-            addStringProperty(PROP_SELF_ICON, currentSelfMarkerIconId(state.currentUserProfileImageUrl))
+            addStringProperty(
+                PROP_SELF_ICON,
+                currentSelfMarkerIconId(state.currentUserProfileImageUrl, state.currentUserProfileUpdatedAt)
+            )
         }
         style.getSourceAs<GeoJsonSource>(SOURCE_ID)?.setGeoJson(FeatureCollection.fromFeature(feature))
     }
 
-    private fun updateSelfMarkerImage(style: Style, profileImageUrl: String?) {
-        val normalizedUrl = normalizeProfileImageUrl(profileImageUrl)
+    private fun updateSelfMarkerImage(style: Style, profileImageUrl: String?, cacheKey: String?) {
+        val normalizedUrl = normalizeProfileImageUrl(profileImageUrl, cacheKey)
         if (normalizedUrl == null || normalizedUrl == selfMarkerProfileImageUrl) return
 
         val imageId = selfProfileMarkerImageId(normalizedUrl)
@@ -478,8 +509,8 @@ class MapFragment : Fragment() {
         }
     }
 
-    private fun currentSelfMarkerIconId(profileImageUrl: String?): String {
-        val normalizedUrl = normalizeProfileImageUrl(profileImageUrl)
+    private fun currentSelfMarkerIconId(profileImageUrl: String?, cacheKey: String?): String {
+        val normalizedUrl = normalizeProfileImageUrl(profileImageUrl, cacheKey)
         return if (normalizedUrl != null && normalizedUrl == selfMarkerProfileImageUrl) {
             selfProfileMarkerImageId(normalizedUrl)
         } else {
@@ -523,24 +554,28 @@ class MapFragment : Fragment() {
                 selectedMember.longitude
             )
             binding.personBottomSheet.networkValueText.text = selectedMember.internetStatus
+            renderGreeting(state)
             return
         }
 
         binding.personBottomSheet.profileName.text = state.currentUserName
         binding.personBottomSheet.profileEmail.text = state.currentUserEmail
-        bindPersonAvatar(
-            name = state.currentUserName,
-            profileImageUrl = state.currentUserProfileImageUrl,
-            fallbackColor = null
-        )
+            bindPersonAvatar(
+                name = state.currentUserName,
+                profileImageUrl = state.currentUserProfileImageUrl,
+                cacheKey = state.currentUserProfileUpdatedAt,
+                fallbackColor = null
+            )
         binding.personBottomSheet.batteryValueText.text = state.batteryInfo
         binding.personBottomSheet.locationValueText.text = state.locationInfo
         binding.personBottomSheet.networkValueText.text = state.networkInfo
+        binding.personBottomSheet.greetingContainer.visibility = View.GONE
     }
 
     private fun bindPersonAvatar(
         name: String,
         profileImageUrl: String?,
+        cacheKey: String? = null,
         fallbackColor: String?
     ) {
         val imageView = binding.personBottomSheet.profileImage
@@ -562,7 +597,7 @@ class MapFragment : Fragment() {
         imageView.backgroundTintList = fallbackColor?.let { ColorStateList.valueOf(Color.parseColor(it)) }
         imageView.visibility = View.GONE
 
-        val normalizedUrl = normalizeProfileImageUrl(profileImageUrl) ?: return
+        val normalizedUrl = normalizeProfileImageUrl(profileImageUrl, cacheKey) ?: return
         imageView.tag = normalizedUrl
 
         if (remoteImageCache.containsKey(normalizedUrl)) {
@@ -588,16 +623,78 @@ class MapFragment : Fragment() {
         }
     }
 
-    private fun normalizeProfileImageUrl(profileImageUrl: String?): String? {
+    private fun renderGreeting(state: com.example.nimons360.viewmodel.UserMapState) {
+        val sheet = binding.personBottomSheet
+        sheet.greetingContainer.visibility = View.VISIBLE
+        val greetingLabel = greetingLabelFromMessage(state.greetingMessage)
+        sheet.greetingMessageText.text = if (greetingLabel.isBlank()) {
+            state.greetingMessage
+        } else {
+            "$greetingLabel!"
+        }
+        sheet.greetingMetaText.text = greetingMetaText()
+        sheet.btnSendGreeting.isEnabled =
+            state.greetingFamilies.isNotEmpty() && !state.isGreetingLoading
+        sheet.btnSendGreeting.text = if (state.isGreetingLoading) {
+            getString(R.string.loading)
+        } else {
+            if (greetingLabel.isBlank()) {
+                getString(R.string.send_greeting)
+            } else {
+                getString(R.string.send_greeting_with_label, greetingLabel)
+            }
+        }
+
+        val names = state.greetingFamilies.map { it.name }
+        val adapter = sheet.greetingFamilySpinner.adapter
+        val currentNames = (0 until adapter.count).map { adapter.getItem(it).toString() }
+        if (currentNames != names) {
+            sheet.greetingFamilySpinner.adapter = ArrayAdapter(
+                requireContext(),
+                android.R.layout.simple_spinner_dropdown_item,
+                names
+            )
+        }
+        sheet.greetingFamilySpinner.visibility =
+            if (names.size > 1) View.VISIBLE else View.GONE
+    }
+
+    private fun greetingLabelFromMessage(message: String): String {
+        return message.substringBefore(',', missingDelimiterValue = message)
+            .removeSuffix("!")
+            .trim()
+    }
+
+    private fun greetingMetaText(): String {
+        val now = LocalTime.now()
+        val period = when {
+            now.hour in 5..11 -> "MORNING"
+            now.hour in 12..17 -> "AFTERNOON"
+            else -> "NIGHT"
+        }
+        return "$period · ${now.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))}"
+    }
+
+    private fun normalizeProfileImageUrl(profileImageUrl: String?, cacheKey: String? = null): String? {
         val trimmedUrl = profileImageUrl?.trim().orEmpty()
         if (trimmedUrl.isBlank()) return null
 
-        return when {
+        val normalizedUrl = when {
             trimmedUrl.startsWith("http://", ignoreCase = true) ||
                 trimmedUrl.startsWith("https://", ignoreCase = true) -> trimmedUrl
             trimmedUrl.startsWith("/") -> "$API_BASE_URL$trimmedUrl"
             else -> "$API_BASE_URL/$trimmedUrl"
         }
+
+        return normalizedUrl.withCacheKey(cacheKey)
+    }
+
+    private fun String.withCacheKey(cacheKey: String?): String {
+        val safeCacheKey = cacheKey?.trim().orEmpty()
+        if (safeCacheKey.isBlank()) return this
+
+        val separator = if (contains("?")) "&" else "?"
+        return "$this${separator}v=$safeCacheKey"
     }
 
     private fun loadRemoteProfileBitmap(url: String): Bitmap? {
@@ -621,12 +718,22 @@ class MapFragment : Fragment() {
 
     private fun showBottomSheet(behavior: BottomSheetBehavior<*>, bottomSheetView: View) {
         hideOtherBottomSheets(behavior)
+        anchorMyLocationFabTo(bottomSheetView)
         bottomSheetView.visibility = View.VISIBLE
         if (behavior.state == BottomSheetBehavior.STATE_HIDDEN) {
             bottomSheetView.post {
                 behavior.state = BottomSheetBehavior.STATE_EXPANDED
             }
         }
+    }
+
+    private fun anchorMyLocationFabTo(bottomSheetView: View) {
+        val layoutParams = binding.fabMyLocation.layoutParams as? CoordinatorLayout.LayoutParams
+            ?: return
+        if (layoutParams.anchorId == bottomSheetView.id) return
+
+        layoutParams.anchorId = bottomSheetView.id
+        binding.fabMyLocation.layoutParams = layoutParams
     }
 
     private fun hideBottomSheet() {

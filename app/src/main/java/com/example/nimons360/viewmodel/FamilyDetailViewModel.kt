@@ -9,6 +9,8 @@ import com.example.nimons360.data.repository.FamilyActionResult
 import com.example.nimons360.data.repository.FamilyDetailResult
 import com.example.nimons360.data.repository.IFamilyDetailRepository
 import com.example.nimons360.data.repository.ProfileResult
+import com.example.nimons360.data.repository.INotificationRepository
+import com.example.nimons360.data.repository.NotificationActionResult
 import com.example.nimons360.ui.families.FamilyDetailUiModel
 import com.example.nimons360.ui.families.toUiModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -33,6 +35,7 @@ data class FamilyDetailScreenState(
 class FamilyDetailViewModel @Inject constructor(
     private val repository: IFamilyDetailRepository,
     private val profileRepository: IProfileRepository,
+    private val notificationRepository: INotificationRepository,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -41,6 +44,8 @@ class FamilyDetailViewModel @Inject constructor(
 
     private val _messages = MutableSharedFlow<String>()
     val messages: SharedFlow<String> = _messages.asSharedFlow()
+    private val _familyNotificationSent = MutableSharedFlow<Unit>()
+    val familyNotificationSent: SharedFlow<Unit> = _familyNotificationSent.asSharedFlow()
 
     private var loadedFamilyId: Int? = null
 
@@ -118,6 +123,29 @@ class FamilyDetailViewModel @Inject constructor(
                     _uiState.value = _uiState.value.copy(isActionLoading = false)
                     _messages.emit(
                         result.error.toUserMessage(context, R.string.error_leave_family_format)
+                    )
+                }
+            }
+        }
+    }
+
+    fun sendFamilyNotification(message: String) {
+        val familyId = loadedFamilyId ?: return
+        val trimmedMessage = message.trim()
+        if (trimmedMessage.isBlank() || _uiState.value.isActionLoading) return
+
+        _uiState.value = _uiState.value.copy(isActionLoading = true)
+        viewModelScope.launch {
+            when (val result = notificationRepository.sendBroadcast(familyId, trimmedMessage)) {
+                NotificationActionResult.Success -> {
+                    _uiState.value = _uiState.value.copy(isActionLoading = false)
+                    _messages.emit(context.getString(R.string.family_notification_sent))
+                    _familyNotificationSent.emit(Unit)
+                }
+                is NotificationActionResult.Error -> {
+                    _uiState.value = _uiState.value.copy(isActionLoading = false)
+                    _messages.emit(
+                        result.error.toUserMessage(context, R.string.error_send_notification_format)
                     )
                 }
             }
