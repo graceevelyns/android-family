@@ -1,17 +1,22 @@
 package com.example.nimons360.ui.profile
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import coil.load
+import coil.transform.CircleCropTransformation
 import com.example.nimons360.databinding.BottomSheetEditNameBinding
 import com.example.nimons360.databinding.DialogSignOutBinding
 import com.example.nimons360.databinding.FragmentProfileBinding
@@ -23,6 +28,7 @@ import com.example.nimons360.viewmodel.UpdateProfileState
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import java.io.File
 
 @AndroidEntryPoint
 class ProfileFragment : Fragment() {
@@ -31,6 +37,18 @@ class ProfileFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val viewModel: ProfileViewModel by viewModels()
+
+    private var latestTmpUri: Uri? = null
+
+    private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let { uploadImageFromUri(it) }
+    }
+
+    private val takePictureLauncher = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        if (success) {
+            latestTmpUri?.let { uploadImageFromUri(it) }
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -63,7 +81,24 @@ class ProfileFragment : Fragment() {
                             val profile = state.profile
                             binding.tvFullName.text = profile.fullName
                             binding.tvEmail.text = profile.email
-                            binding.tvAvatar.text = profile.fullName.take(1).uppercase()
+
+                            if (!profile.profileImageUrl.isNullOrEmpty()) {
+                                binding.ivProfilePicture.visibility = View.VISIBLE
+                                binding.tvAvatar.visibility = View.GONE
+                                val fullUrl = if (profile.profileImageUrl.startsWith("/")) {
+                                    "https://mad.labpro.hmif.dev${profile.profileImageUrl}"
+                                } else {
+                                    profile.profileImageUrl
+                                }
+                                binding.ivProfilePicture.load(fullUrl) {
+                                    crossfade(true)
+                                    transformations(CircleCropTransformation())
+                                }
+                            } else {
+                                binding.ivProfilePicture.visibility = View.GONE
+                                binding.tvAvatar.visibility = View.VISIBLE
+                                binding.tvAvatar.text = profile.fullName.take(1).uppercase()
+                            }
                         }
                         is ProfileState.Error -> {
                             binding.progressBar.visibility = View.GONE
@@ -80,15 +115,28 @@ class ProfileFragment : Fragment() {
                 viewModel.updateState.collect { state ->
                     when (state) {
                         is UpdateProfileState.Loading -> {
+                            binding.progressBar.visibility = View.VISIBLE
                         }
                         is UpdateProfileState.Success -> {
+                            binding.progressBar.visibility = View.GONE
                             Toast.makeText(requireContext(), "Profile updated", Toast.LENGTH_SHORT).show()
                             viewModel.resetUpdateState()
                         }
                         is UpdateProfileState.Error -> {
+                            binding.progressBar.visibility = View.GONE
                             Toast.makeText(requireContext(), state.message, Toast.LENGTH_SHORT).show()
                         }
                         else -> {}
+                    }
+                }
+            }
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.shareLocationEnabled.collect { enabled ->
+                    if (binding.switchLocation.isChecked != enabled) {
+                        binding.switchLocation.isChecked = enabled
                     }
                 }
             }
@@ -104,8 +152,59 @@ class ProfileFragment : Fragment() {
             showSignOutDialog()
         }
 
-        binding.btnEditProfileAction.setOnClickListener {
+        binding.tvFullName.setOnClickListener {
             showEditNameBottomSheet()
+        }
+
+        binding.btnEditProfileAction.setOnClickListener {
+            showImagePickerOptions()
+        }
+
+        binding.switchLocation.setOnClickListener {
+            viewModel.setShareLocation(binding.switchLocation.isChecked)
+        }
+    }
+
+    private fun showImagePickerOptions() {
+        val options = arrayOf("Take Photo", "Choose from Gallery", "Edit Name")
+        AlertDialog.Builder(requireContext())
+            .setTitle("Edit Profile")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        val uri = getTmpFileUri()
+                        latestTmpUri = uri
+                        takePictureLauncher.launch(uri)
+                    }
+                    1 -> pickImageLauncher.launch("image/*")
+                    2 -> showEditNameBottomSheet()
+                }
+            }
+            .show()
+    }
+
+    private fun getTmpFileUri(): Uri {
+        val tmpFile = File.createTempFile("tmp_image_file", ".png", requireContext().cacheDir).apply {
+            createNewFile()
+            deleteOnExit()
+        }
+        return FileProvider.getUriForFile(
+            requireContext(),
+            "${requireContext().packageName}.fileprovider",
+            tmpFile
+        )
+    }
+
+    private fun uploadImageFromUri(uri: Uri) {
+        try {
+            val inputStream = requireContext().contentResolver.openInputStream(uri)
+            val bytes = inputStream?.readBytes()
+            if (bytes != null) {
+                viewModel.uploadPhoto(bytes)
+            }
+            inputStream?.close()
+        } catch (e: Exception) {
+            Toast.makeText(requireContext(), "Failed to read image", Toast.LENGTH_SHORT).show()
         }
     }
 
