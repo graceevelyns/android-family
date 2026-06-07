@@ -53,12 +53,12 @@ data class ProfileResponse(
     val email: String,
     @SerializedName("fullName")
     val fullName: String,
+    @SerializedName("profileImageUrl")
+    val profileImageUrl: String? = null,
     @SerializedName("createdAt")
     val createdAt: String,
     @SerializedName("updatedAt")
-    val updatedAt: String,
-    @SerializedName("profileImageUrl")
-    val profileImageUrl: String? = null
+    val updatedAt: String
 )
 
 // Family list DTOs
@@ -81,8 +81,7 @@ data class FamilyMemberBasicResponse(
 )
 
 data class FamilyMemberMyFamilyResponse(
-    @SerializedName("id")
-    val id: Int,
+    @SerializedName("id")val id: Int,
     @SerializedName("fullName")
     val fullName: String,
     @SerializedName("email")

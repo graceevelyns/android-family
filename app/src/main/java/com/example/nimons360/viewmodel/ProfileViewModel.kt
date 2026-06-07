@@ -14,8 +14,10 @@ import com.example.nimons360.data.repository.NotificationActionResult
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -61,6 +63,13 @@ class ProfileViewModel @Inject constructor(
     val notificationPreferenceState: StateFlow<NotificationPreferenceState> =
         _notificationPreferenceState.asStateFlow()
 
+    val shareLocationEnabled: StateFlow<Boolean> = dataStoreManager.getShareLocation()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = true
+        )
+
     fun getProfile() {
         _profileState.value = ProfileState.Loading
         viewModelScope.launch {
@@ -96,6 +105,29 @@ class ProfileViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    fun uploadPhoto(imageBytes: ByteArray) {
+        _updateState.value = UpdateProfileState.Loading
+        viewModelScope.launch {
+            when (val result = profileRepository.uploadPhoto(imageBytes)) {
+                is UpdateProfileResult.Success -> {
+                    _updateState.value = UpdateProfileState.Success
+                    getProfile()
+                }
+                is UpdateProfileResult.Error -> {
+                    _updateState.value = UpdateProfileState.Error(
+                        result.error.toUserMessage(context, R.string.error_update_profile_format)
+                    )
+                }
+            }
+        }
+    }
+
+    fun setShareLocation(enabled: Boolean) {
+        viewModelScope.launch {
+            dataStoreManager.saveShareLocation(enabled)
         }
     }
 

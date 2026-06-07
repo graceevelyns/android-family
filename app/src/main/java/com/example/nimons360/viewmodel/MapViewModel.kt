@@ -44,6 +44,7 @@ data class UserMapState(
     val currentUserName: String = "Nimons User",
     val currentUserEmail: String = "-",
     val currentUserProfileImageUrl: String? = null,
+    val currentUserProfileUpdatedAt: String? = null,
     val activeMembers: List<ActiveMemberPresence> = emptyList(),
     val favoriteLocations: List<FavoriteLocation> = emptyList(),
     val greetingTargetUserId: Int? = null,
@@ -92,6 +93,7 @@ class MapViewModel @Inject constructor(
     private var lastCurrentUserName: String = "Nimons User"
     private var lastCurrentUserEmail: String = "-"
     private var lastCurrentUserProfileImageUrl: String? = null
+    private var lastCurrentUserProfileUpdatedAt: String? = null
     private var lastActiveMembers: List<ActiveMemberPresence> = emptyList()
     private var lastFavoriteLocations: List<FavoriteLocation> = emptyList()
     private var lastGreetingTargetUserId: Int? = null
@@ -100,6 +102,15 @@ class MapViewModel @Inject constructor(
     private var isGreetingLoading: Boolean = false
 
     init {
+        viewModelScope.launch {
+            profileRepository.profileUpdates.collect { profile ->
+                if (profile != null) {
+                    applyCurrentUserProfile(profile)
+                    emitMapState()
+                }
+            }
+        }
+
         favoriteLocationsJob = viewModelScope.launch {
             favoriteLocationRepository.observeFavoriteLocations().collect { favorites ->
                 lastFavoriteLocations = favorites
@@ -113,12 +124,7 @@ class MapViewModel @Inject constructor(
         profileJob = viewModelScope.launch {
             when (val profileResult = profileRepository.getProfile()) {
                 is ProfileResult.Success -> {
-                    val fullName = profileResult.profile.fullName.trim()
-                    if (fullName.isNotEmpty()) {
-                        lastCurrentUserName = fullName
-                    }
-                    lastCurrentUserEmail = profileResult.profile.email
-                    lastCurrentUserProfileImageUrl = profileResult.profile.profileImageUrl
+                    applyCurrentUserProfile(profileResult.profile)
                     emitMapState()
                 }
                 is ProfileResult.Error -> Unit
@@ -219,6 +225,7 @@ class MapViewModel @Inject constructor(
         lastCurrentUserName = "Nimons User"
         lastCurrentUserEmail = "-"
         lastCurrentUserProfileImageUrl = null
+        lastCurrentUserProfileUpdatedAt = null
         lastActiveMembers = emptyList()
 
         emitMapState()
@@ -355,6 +362,7 @@ class MapViewModel @Inject constructor(
             currentUserName = lastCurrentUserName,
             currentUserEmail = lastCurrentUserEmail,
             currentUserProfileImageUrl = lastCurrentUserProfileImageUrl,
+            currentUserProfileUpdatedAt = lastCurrentUserProfileUpdatedAt,
             activeMembers = lastActiveMembers,
             favoriteLocations = lastFavoriteLocations,
             greetingTargetUserId = lastGreetingTargetUserId,
@@ -362,6 +370,16 @@ class MapViewModel @Inject constructor(
             greetingFamilies = lastGreetingFamilies,
             isGreetingLoading = isGreetingLoading
         )
+    }
+
+    private fun applyCurrentUserProfile(profile: com.example.nimons360.data.api.dto.ProfileResponse) {
+        val fullName = profile.fullName.trim()
+        if (fullName.isNotEmpty()) {
+            lastCurrentUserName = fullName
+        }
+        lastCurrentUserEmail = profile.email
+        lastCurrentUserProfileImageUrl = profile.profileImageUrl
+        lastCurrentUserProfileUpdatedAt = profile.updatedAt
     }
 
 

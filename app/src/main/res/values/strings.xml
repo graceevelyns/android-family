@@ -126,6 +126,9 @@
     <string name="error_update_profile_format">Update failed: %1$s</string>
     <string name="sign_out_confirmation">Are you sure you want to sign out?</string>
     <string name="edit_profile">Edit your profile</string>
+    <string name="settings">SETTINGS</string>
+    <string name="notifications">Notifications</string>
+    <string name="location">Location</string>
     <string name="nimons360">© Nimons360</string>
     <string name="app_logo">App logo</string>
     <string name="confirm_sign_out">Sign out confirmation</string>
@@ -138,10 +141,8 @@
     <string name="icon_graduation">Graduation icon</string>
     <string name="icon_star">Star icon</string>
     <string name="icon_family_2">Family icon 2</string>
-    <string name="icon_party">Party icon</string>"
+    <string name="icon_party">Party icon</string>
     <string name="sign_in_loading_hint">Loading...</string>
-    <string name="settings">SETTINGS</string>
-    <string name="notifications">Notifications</string>
     <string name="notifications_preference_hint">Receive messages and greetings from your families</string>
     <string name="notification_permission_denied">Notification permission was denied.</string>
     <string name="family_notifications_channel">Family notifications</string>

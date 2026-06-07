@@ -92,7 +92,8 @@ class LiveTrackingRepository @Inject constructor(
                 launch {
                     while (isActive) {
                         val currentPresence = latestPresence.value
-                        if (currentPresence != null) {
+                        val shareLocation = dataStoreManager.getShareLocation().firstOrNull() ?: true
+                        if (shareLocation && currentPresence != null) {
                             safeSend(gson.toJson(currentPresence.toUpdatePresenceMessage()))
                         }
                         delay(HEARTBEAT_INTERVAL_MS)
@@ -244,6 +245,5 @@ class LiveTrackingRepository @Inject constructor(
         private const val TYPE_PONG = "pong"
     }
 }
-
 
 

@@ -7,7 +7,12 @@ import android.content.res.ColorStateList
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.BitmapShader
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
@@ -20,6 +25,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import android.widget.ArrayAdapter
+import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.content.res.ResourcesCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.collectAsState
@@ -86,6 +92,8 @@ class MapFragment : Fragment() {
     private var pendingCameraFile: File? = null
     private var renderedFavoriteDetailKey: String? = null
     private val remoteImageCache = mutableMapOf<String, Bitmap?>()
+    private var selfMarkerProfileImageUrl: String? = null
+    private val registeredSelfMarkerImageIds = mutableSetOf<String>()
 
     private var hasCenteredOnUserLocation = false
     private var _onProfileClickListener by mutableStateOf<(() -> Unit)?>(null)
@@ -147,7 +155,9 @@ class MapFragment : Fragment() {
                     title = stringResource(id = R.string.map),
                     initial = getInitial(state.currentUserName),
                     onProfileClick = { _onProfileClickListener?.invoke() },
-                    isFloating = true
+                    isFloating = true,
+                    profileImageUrl = state.currentUserProfileImageUrl,
+                    profileImageCacheKey = state.currentUserProfileUpdatedAt
                 )
             }
         }
@@ -173,17 +183,11 @@ class MapFragment : Fragment() {
             emptyList()
         )
 
-        binding.persistentBottomSheet.btnCloseBottomSheet.setOnClickListener {
-            cleanupUnsavedDraftPhotos()
-            hideBottomSheet()
-        }
-        binding.favoriteBottomSheet.btnCloseFavoriteSheet.setOnClickListener {
-            hideBottomSheet()
-        }
         binding.personBottomSheet.btnClosePersonSheet.setOnClickListener {
             viewModel.clearGreeting()
             hideBottomSheet()
         }
+
         binding.persistentBottomSheet.btnCancelLocation.setOnClickListener {
             cleanupUnsavedDraftPhotos()
             hideBottomSheet()
@@ -335,7 +339,9 @@ class MapFragment : Fragment() {
         behavior.isHideable = true
         behavior.skipCollapsed = true
         behavior.state = BottomSheetBehavior.STATE_HIDDEN
-        if (bottomSheetView.id == R.id.formBottomSheetContainer) {
+        if (bottomSheetView.id == R.id.formBottomSheetContainer ||
+            bottomSheetView.id == R.id.favoriteBottomSheetContainer
+        ) {
             behavior.maxHeight = resources.displayMetrics.heightPixels - dpToPx(80)
         }
 
@@ -435,6 +441,8 @@ class MapFragment : Fragment() {
         if (!::mapLibre.isInitialized) return
         val style = mapLibre.style ?: return
 
+        updateSelfMarkerImage(style, state.currentUserProfileImageUrl, state.currentUserProfileUpdatedAt)
+
         style.getSourceAs<GeoJsonSource>(MEMBERS_SOURCE_ID)?.setGeoJson(
             FeatureCollection.fromFeatures(
                 state.activeMembers.map { member ->
@@ -467,8 +475,51 @@ class MapFragment : Fragment() {
             Point.fromLngLat(location.longitude, location.latitude)
         ).apply {
             addNumberProperty("heading", state.heading)
+            addStringProperty(
+                PROP_SELF_ICON,
+                currentSelfMarkerIconId(state.currentUserProfileImageUrl, state.currentUserProfileUpdatedAt)
+            )
         }
         style.getSourceAs<GeoJsonSource>(SOURCE_ID)?.setGeoJson(FeatureCollection.fromFeature(feature))
+    }
+
+    private fun updateSelfMarkerImage(style: Style, profileImageUrl: String?, cacheKey: String?) {
+        val normalizedUrl = normalizeProfileImageUrl(profileImageUrl, cacheKey)
+        if (normalizedUrl == null || normalizedUrl == selfMarkerProfileImageUrl) return
+
+        val imageId = selfProfileMarkerImageId(normalizedUrl)
+        if (imageId in registeredSelfMarkerImageIds) {
+            selfMarkerProfileImageUrl = normalizedUrl
+            return
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val bitmap = withContext(Dispatchers.IO) {
+                loadRemoteProfileBitmap(normalizedUrl)?.toCircleBitmap(dpToPx(48))
+            } ?: return@launch
+
+            if (_binding == null || !::mapLibre.isInitialized) return@launch
+            val currentStyle = mapLibre.style ?: return@launch
+            if (imageId !in registeredSelfMarkerImageIds) {
+                currentStyle.addImage(imageId, bitmap)
+                registeredSelfMarkerImageIds += imageId
+            }
+            selfMarkerProfileImageUrl = normalizedUrl
+            renderMapSources(viewModel.mapState.value)
+        }
+    }
+
+    private fun currentSelfMarkerIconId(profileImageUrl: String?, cacheKey: String?): String {
+        val normalizedUrl = normalizeProfileImageUrl(profileImageUrl, cacheKey)
+        return if (normalizedUrl != null && normalizedUrl == selfMarkerProfileImageUrl) {
+            selfProfileMarkerImageId(normalizedUrl)
+        } else {
+            ICON_USER_ID
+        }
+    }
+
+    private fun selfProfileMarkerImageId(normalizedUrl: String): String {
+        return "$ICON_USER_PROFILE_ID-${normalizedUrl.hashCode()}"
     }
 
     private fun renderBottomSheetInfo(state: com.example.nimons360.viewmodel.UserMapState) {
@@ -509,11 +560,12 @@ class MapFragment : Fragment() {
 
         binding.personBottomSheet.profileName.text = state.currentUserName
         binding.personBottomSheet.profileEmail.text = state.currentUserEmail
-        bindPersonAvatar(
-            name = state.currentUserName,
-            profileImageUrl = state.currentUserProfileImageUrl,
-            fallbackColor = null
-        )
+            bindPersonAvatar(
+                name = state.currentUserName,
+                profileImageUrl = state.currentUserProfileImageUrl,
+                cacheKey = state.currentUserProfileUpdatedAt,
+                fallbackColor = null
+            )
         binding.personBottomSheet.batteryValueText.text = state.batteryInfo
         binding.personBottomSheet.locationValueText.text = state.locationInfo
         binding.personBottomSheet.networkValueText.text = state.networkInfo
@@ -523,6 +575,7 @@ class MapFragment : Fragment() {
     private fun bindPersonAvatar(
         name: String,
         profileImageUrl: String?,
+        cacheKey: String? = null,
         fallbackColor: String?
     ) {
         val imageView = binding.personBottomSheet.profileImage
@@ -544,7 +597,7 @@ class MapFragment : Fragment() {
         imageView.backgroundTintList = fallbackColor?.let { ColorStateList.valueOf(Color.parseColor(it)) }
         imageView.visibility = View.GONE
 
-        val normalizedUrl = normalizeProfileImageUrl(profileImageUrl) ?: return
+        val normalizedUrl = normalizeProfileImageUrl(profileImageUrl, cacheKey) ?: return
         imageView.tag = normalizedUrl
 
         if (remoteImageCache.containsKey(normalizedUrl)) {
@@ -622,16 +675,26 @@ class MapFragment : Fragment() {
         return "$period · ${now.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))}"
     }
 
-    private fun normalizeProfileImageUrl(profileImageUrl: String?): String? {
+    private fun normalizeProfileImageUrl(profileImageUrl: String?, cacheKey: String? = null): String? {
         val trimmedUrl = profileImageUrl?.trim().orEmpty()
         if (trimmedUrl.isBlank()) return null
 
-        return when {
+        val normalizedUrl = when {
             trimmedUrl.startsWith("http://", ignoreCase = true) ||
                 trimmedUrl.startsWith("https://", ignoreCase = true) -> trimmedUrl
             trimmedUrl.startsWith("/") -> "$API_BASE_URL$trimmedUrl"
             else -> "$API_BASE_URL/$trimmedUrl"
         }
+
+        return normalizedUrl.withCacheKey(cacheKey)
+    }
+
+    private fun String.withCacheKey(cacheKey: String?): String {
+        val safeCacheKey = cacheKey?.trim().orEmpty()
+        if (safeCacheKey.isBlank()) return this
+
+        val separator = if (contains("?")) "&" else "?"
+        return "$this${separator}v=$safeCacheKey"
     }
 
     private fun loadRemoteProfileBitmap(url: String): Bitmap? {
@@ -642,14 +705,35 @@ class MapFragment : Fragment() {
         }.getOrNull()
     }
 
+    private fun Bitmap.toCircleBitmap(sizePx: Int): Bitmap {
+        val output = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(output)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val scaledBitmap = Bitmap.createScaledBitmap(this, sizePx, sizePx, true)
+
+        paint.shader = BitmapShader(scaledBitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        canvas.drawOval(RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat()), paint)
+        return output
+    }
+
     private fun showBottomSheet(behavior: BottomSheetBehavior<*>, bottomSheetView: View) {
         hideOtherBottomSheets(behavior)
+        anchorMyLocationFabTo(bottomSheetView)
         bottomSheetView.visibility = View.VISIBLE
         if (behavior.state == BottomSheetBehavior.STATE_HIDDEN) {
             bottomSheetView.post {
                 behavior.state = BottomSheetBehavior.STATE_EXPANDED
             }
         }
+    }
+
+    private fun anchorMyLocationFabTo(bottomSheetView: View) {
+        val layoutParams = binding.fabMyLocation.layoutParams as? CoordinatorLayout.LayoutParams
+            ?: return
+        if (layoutParams.anchorId == bottomSheetView.id) return
+
+        layoutParams.anchorId = bottomSheetView.id
+        binding.fabMyLocation.layoutParams = layoutParams
     }
 
     private fun hideBottomSheet() {
@@ -972,7 +1056,7 @@ class MapFragment : Fragment() {
 
         val iconLayer = SymbolLayer(ICON_LAYER_ID, SOURCE_ID)
             .withProperties(
-                PropertyFactory.iconImage(ICON_USER_ID),
+                PropertyFactory.iconImage(Expression.get(PROP_SELF_ICON)),
                 PropertyFactory.iconSize(0.5f),
                 PropertyFactory.iconAllowOverlap(true),
                 PropertyFactory.iconIgnorePlacement(true)
@@ -1099,8 +1183,10 @@ class MapFragment : Fragment() {
         private const val FAVORITES_CIRCLE_LAYER_ID = "favorites-circle-layer"
         private const val FAVORITES_TEXT_LAYER_ID = "favorites-text-layer"
         private const val ICON_USER_ID = "icon-user"
+        private const val ICON_USER_PROFILE_ID = "icon-user-profile"
         private const val ICON_PIN_BG_ID = "icon-pin-bg"
         private const val PROP_USER_ID = "userId"
+        private const val PROP_SELF_ICON = "selfIcon"
         private const val PROP_FAVORITE_ID = "favoriteId"
         private const val PROP_FAVORITE_INITIAL = "favoriteInitial"
         private const val FAVORITE_COLOR = "#F59E0B"

@@ -14,12 +14,15 @@ import com.example.nimons360.data.api.dto.LoginRequest
 import com.example.nimons360.data.api.dto.MyFamilyResponse
 import com.example.nimons360.data.api.dto.ProfileResponse
 import com.example.nimons360.data.api.dto.UpdateProfileRequest
+import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Headers
+import retrofit2.http.Multipart
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.Part
 import retrofit2.http.Path
 import com.example.nimons360.data.api.dto.SendFamilyNotificationRequest
 import com.example.nimons360.data.api.dto.SendFamilyNotificationResponse
@@ -43,6 +46,12 @@ interface ApiService {
     @PATCH("/api/me")
     suspend fun updateProfile(
         @Body request: UpdateProfileRequest
+    ): Response<BaseResponse<ProfileResponse>>
+
+    @Multipart
+    @POST("/api/me/photo")
+    suspend fun uploadPhoto(
+        @Part photo: MultipartBody.Part
     ): Response<BaseResponse<ProfileResponse>>
 
     @GET("/api/families")

@@ -1,14 +1,11 @@
 package com.example.nimons360.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -18,9 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -37,7 +32,9 @@ fun MainTopBar(
     initial: String,
     onProfileClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isFloating: Boolean = false
+    isFloating: Boolean = false,
+    profileImageUrl: String? = null,
+    profileImageCacheKey: String? = null
 ) {
     if (isFloating) {
         Surface(
@@ -48,7 +45,7 @@ fun MainTopBar(
             shadowElevation = 4.dp,
             color = Color(0xFFFFFBFE)
         ) {
-            TopBarContent(title, initial, onProfileClick)
+            TopBarContent(title, initial, profileImageUrl, profileImageCacheKey, onProfileClick)
         }
     } else {
         Column(
@@ -57,7 +54,7 @@ fun MainTopBar(
                 .background(Color(0xFFFFFBFE))
                 .statusBarsPadding()
         ) {
-            TopBarContent(title, initial, onProfileClick)
+            TopBarContent(title, initial, profileImageUrl, profileImageCacheKey, onProfileClick)
             HorizontalDivider(color = Color(0xFFCAC4D0), thickness = 1.dp)
         }
     }
@@ -68,6 +65,8 @@ fun MainTopBar(
 private fun TopBarContent(
     title: String,
     initial: String,
+    profileImageUrl: String?,
+    profileImageCacheKey: String?,
     onProfileClick: () -> Unit
 ) {
     TopAppBar(
@@ -90,20 +89,15 @@ private fun TopBarContent(
                         contentDescription = profileLabel
                     }
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF1967D2)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = initial,
-                        color = Color.White,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 16.sp
-                    )
-                }
+                ProfileAvatar(
+                    name = initial,
+                    index = 0,
+                    profileImageUrl = profileImageUrl,
+                    profileImageCacheKey = profileImageCacheKey,
+                    sizeDp = 40,
+                    textSize = 16.sp,
+                    contentDescription = null
+                )
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(

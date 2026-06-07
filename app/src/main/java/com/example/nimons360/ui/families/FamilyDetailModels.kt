@@ -9,7 +9,8 @@ data class FamilyDetailMemberUiModel(
     val name: String,
     val email: String,
     val avatarIndex: Int,
-    val isCurrentUser: Boolean = false
+    val isCurrentUser: Boolean = false,
+    val profileImageUrl: String? = null
 )
 
 data class FamilyDetailUiModel(
@@ -41,7 +42,8 @@ internal fun FamilyDetail.toUiModel(
                 isCurrentUser = member.matchesCurrentUser(
                     currentUserEmail = currentUserEmail,
                     currentUserFullName = currentUserFullName
-                )
+                ),
+                profileImageUrl = member.profileImageUrl
             )
         }
     )

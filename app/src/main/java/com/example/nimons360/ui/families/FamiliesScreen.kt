@@ -134,6 +134,7 @@ fun FamiliesScreen(
         }
     }
 
+    val profile = (profileState as? HomeState.Success)?.data
     val initial = when (val state = profileState) {
         is HomeState.Success -> state.data.fullName.firstOrNull()?.toString()?.uppercase() ?: ""
         else -> ""
@@ -144,7 +145,9 @@ fun FamiliesScreen(
             MainTopBar(
                 title = stringResource(id = R.string.families),
                 initial = initial,
-                onProfileClick = onProfileClick
+                onProfileClick = onProfileClick,
+                profileImageUrl = profile?.profileImageUrl,
+                profileImageCacheKey = profile?.updatedAt
             )
         }
     ) { paddingValues ->

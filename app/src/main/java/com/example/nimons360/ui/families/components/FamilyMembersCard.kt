@@ -32,7 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nimons360.R
-import com.example.nimons360.ui.components.InitialAvatar
+import com.example.nimons360.ui.components.ProfileAvatar
 import com.example.nimons360.ui.components.avatarColor
 import com.example.nimons360.ui.families.FamilyDetailMemberUiModel
 import com.example.nimons360.ui.theme.FamilyAccentGold
@@ -86,9 +86,10 @@ private fun MemberRow(member: FamilyDetailMemberUiModel) {
         Box(
             contentAlignment = Alignment.Center
         ) {
-            InitialAvatar(
+            ProfileAvatar(
                 name = member.name,
                 index = member.avatarIndex,
+                profileImageUrl = member.profileImageUrl,
                 sizeDp = 40,
                 textSize = 20.sp,
                 contentDescription = null

@@ -13,5 +13,6 @@ data class FamilyDetail(
 
 data class FamilyDetailMember(
     val fullName: String,
-    val email: String
+    val email: String,
+    val profileImageUrl: String?
 )

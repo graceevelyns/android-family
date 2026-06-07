@@ -3,4 +3,7 @@
     <files-path
         name="images"
         path="favorite_location_photos/" />
+    <cache-path
+        name="profile_cache"
+        path="." />
 </paths>
