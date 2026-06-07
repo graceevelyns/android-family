@@ -1,35 +1,80 @@
 # Tugas Besar 1 - Android IF3210 Pengembangan Aplikasi Piranti Bergerak
 
-Nimons360 adalah aplikasi pelacakan yang memungkinkan pengguna untuk tetap terhubung dengan orang-orang terdekat. Aplikasi ini menyediakan fitur pemantauan lokasi secara real-time, manajemen grup family, dan informasi status perangkat anggota family seperti level baterai dan status jaringan.
+Nimons360 adalah aplikasi Android native untuk membantu pengguna tetap terhubung dengan anggota family melalui pelacakan lokasi real-time, pengelolaan family, lokasi favorit, foto profil, notifikasi, dan deep link undangan family.
 
-## Fitur-fitur
-- **Home**: Menampilkan daftar family yang sudah dimasuki pengguna dan saran family secara random yang dapat dimasuki pengguna.
-- **Families**: Membuat, bergabung, atau keluar dari family serta melihat detail dari suatu family.
-- **Map**: Melihat status baterai, melihat koneksi internet, serta memantau lokasi anggota family di peta interaktif.
-- **Profile**: Mengubah nama dan memantau informasi akun.
+## Deskripsi Aplikasi
+
+Nimons360 menyediakan fitur untuk membuat dan bergabung ke family, melihat lokasi anggota family pada peta, menyimpan lokasi favorit secara lokal, mengelola profil pengguna, serta membagikan link undangan family. Aplikasi menggunakan REST API dan WebSocket backend `https://mad.labpro.hmif.dev`.
 
 ## Library yang digunakan
-- **Jetpack Compose**
-- **MapLibre SDK**
-- **Hilt**
-- **Retrofit & OkHttp**
-- **ViewModel & StateFlow**
-- **Navigation Compose**
-- **View Binding**
-- **Material 3**
+
+- Kotlin Android Native
+- Jetpack Compose
+- XML View Binding
+- Material Components/Material 3
+- Navigation Compose
+- Hilt Dependency Injection
+- Retrofit
+- OkHttp
+- Gson
+- Room/SQLite
+- DataStore Preferences
+- MapLibre Android SDK
+- Coil
+- Kotlin Coroutines, Flow, StateFlow
+- Android Foreground Service
+- BroadcastReceiver
+- FileProvider
 
 ## Screenshot Aplikasi
-Screenshot aplikasi dapat ditemukan di dalam folder `/screenshots`.
 
-## Pembagian Kerja & Kontribusi Anggota
+Daftar screenshot:
 
-| Anggota Kelompok          | NIM      | Pembagian Kerja                                                                                                                                   |
-|:--------------------------|:---------|:--------------------------------------------------------------------------------------------------------------------------------------------------|
-| Albertus Christian Poandy | 13523077 | Initial project setup, login screen, map, GPS, websocket, internet status monitoring, livestreaming, & mark favorite location.                    |
-| Grace Evelyn Simon        | 13523087 | Profile, home screen dashboard, create family, & accessibility testing.                                                                           |
-| Ahmad Ibrahim             | 13523089 | Family detail, join & leave family, families page, & search family.                                                                               |
+| Fitur | Screenshot                            |
+|:--|:--------------------------------------|
+| Login | `screenshot/login.png`                |
+| Home | `screenshot/home.png`                 |
+| Map | `screenshot/map.png`                  |
+| Profile | `screenshot/profile.png`              |
+| Families | `screenshot/all-families.png`         |
+| My Families | `screenshot/my-families.png`          |
+| Family Detail | `screenshot/family-detail.png`        |
+| Create Family | `screenshot/create-family.png`        |
+| Join Family | `screenshot/join-family.png`          |
+| Favorite Location | `screenshot/favorite-location.png`    |
+| Share Family | `screenshot/share-family.png`          |
+| Upload Profile Photo | `screenshot/upload-profile-photo.png` |                                   |
+| Notification | `screenshot/notification.png`         |
 
-## Estimasi Waktu Kerja
+## Cara Menjalankan
+
+1. Clone repository.
+2. Buka project di Android Studio.
+3. Pastikan SDK Android 15/API 35 tersedia.
+4. Pastikan konfigurasi `local.properties` menunjuk ke Android SDK lokal.
+5. Jalankan aplikasi pada emulator/device Android API 30 atau lebih baru.
+
+Build debug:
+
+```powershell
+.\gradlew.bat :app:assembleDebug
+```
+
+Compile Kotlin:
+
+```powershell
+.\gradlew.bat :app:compileDebugKotlin
+```
+
+## Pembagian Kerja Anggota
+
+| Anggota Kelompok          | NIM      | Pembagian Kerja                                       |
+|:--------------------------|:---------|:------------------------------------------------------|
+| Albertus Christian Poandy | 13523077 | Map Extended, Responsive, OpenAPI                     |
+| Grace Evelyn Simon        | 13523087 | Upload Profile Photo, Share Family, OWASP, Responsive |
+| Ahmad Ibrahim             | 13523089 | Notification, Responsive                              |
+
+## Jam Persiapan dan Pengerjaan
 
 | Anggota Kelompok          | Jam Persiapan | Jam Pengerjaan | Total Jam |
 |:--------------------------|:-------------:|:--------------:|:---------:|
@@ -37,34 +82,110 @@ Screenshot aplikasi dapat ditemukan di dalam folder `/screenshots`.
 | Grace Evelyn Simon        |       5       |       35       |    40     |
 | Ahmad Ibrahim             |       5       |       35       |    40     |
 
-## Dokumentasi Fitur
+## OWASP Mobile Top 10
 
-| **Fitur**         | **Dokumentasi**                                            |
-|:------------------|:-----------------------------------------------------------|
-| Login             | <img src="screenshot/login.png" width="250">               |
-| Logout            | <img src="screenshot/sign-out-pop-up.png" width="250">     |
-| Profile           | <img src="screenshot/profile.png" width="250">             |
-| Edit name         | <img src="screenshot/edit-name.png" width="250">           |
-| Home              | <img src="screenshot/home.png" width="250">                |
-| Map               | <img src="screenshot/map.png" width="250">                 |
-| All families      | <img src="screenshot/all-families.png" width="250">        |
-| My families       | <img src="screenshot/my-families.png" width="250">         |
-| Family detail     | <img src="screenshot/family-detail.png" width="250">       |
-| Create family     | <img src="screenshot/create-family.png" width="250">       |
-| Join family       | <img src="screenshot/join-family.png" width="250">         |
-| Leave family      | <img src="screenshot/leave-family-pop-up.png" width="250"> |
-| Disconnected      | <img src="screenshot/disconnected.png" width="250">        |
-| Favorite location | <img src="screenshot/favorite-location.png" width="250">   |
+### Praktik Keamanan yang Diterapkan
 
-## Accessibility Testing
+1. **Input validation pada form**
 
-| **Fitur**     | **Dokumentasi**                                                                                                                                                                                                                                                                                                            | **Perbaikan**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-|:--------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Login         | <img src="screenshot/accessibility-testing/login.png" width="250">                                                                                                                                                                                                                                                         | Menambahkan `android:contentDescription` pada logo aplikasi dan `app:startIconContentDescription` pada kolom email serta password, menetapkan `android:textColorHint` ke warna yang lebih gelap (`@color/text_primary`), mengatur warna latar belakang kotak input (`app:boxBackgroundColor`) menjadi putih, memberikan warna gelap pada ikon email, gembok, dan mata melalui `app:startIconTint` dan `app:endIconTint`, mengubah warna teks dari `text_secondary` ke `text_tertiary` untuk tagline, mengubah `layout_height` menjadi `wrap_content` dan menetapkan `minHeight="56dp"`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| Logout        | <img src="screenshot/accessibility-testing/logout.png" width="250">                                                                                                                                                                                                                                                        | Mengatur `android:contentDescription="@null"` pada `ImageView` karena hanya ikon dekoratif, menambahkan `android:contentDescription="@string/confirm_sign_out"` pada tombol sign out confirmation                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Home          | <img src="screenshot/accessibility-testing/home.png" width="250"><br/><img src="screenshot/accessibility-testing/home2.png" width="250">                                                                                                                                                                                   | Mengubah warna hijau pada `avatarColor` dari `#1E8E3E` menjadi `#137333` agar rasio kontras, menambahkan `contentDescription` “Add Family” pada ikon di Floating Action Button, memberikan label “Open profile” pada tombol profil di bagian `TopAppBar`, meningkatkan tinggi tombol Join menjadi `48.dp`, menambahkan `contentDescription` dinamis pada tombol Join di daftar pencarian, memberikan `contentDescription` berupa nama lengkap pada komponen `InitialAvatar`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Create family | <img src="screenshot/accessibility-testing/create-family.png" width="250"><br/><img src="screenshot/accessibility-testing/create-family2.png" width="250"><br/><img src="screenshot/accessibility-testing/create-family3.png" width="250"><br/><img src="screenshot/accessibility-testing/create-family4.png" width="250"> | Mengubah `layout_height` pada `topBar` menjadi `wrap_content` dan menetapkan `android:minHeight="?attr/actionBarSize"`, menyederhanakan `contentDescription` pada `ivIconPreview` menjadi “Selected family icon”, menetapkan `android:textColorHint` pada kolom Nama Keluarga menjadi `@color/text_primary`, mengatur latar belakang kolom input menjadi putih (`app:boxBackgroundColor=”@color/white”`) dan garis tepi menjadi hitam (`app:boxStrokeColor=”@color/black”`), memberikan `contentDescription` unik pada setiap kotak pilihan ikon di `RecyclerView` melalui `IconAdapter` agar pengguna screen reader dapat membedakan fungsi tiap ikon, menambahkan `android:minHeight=”48dp”` pada setiap item ikon dan tombol navigasi, memberikan `android:contentDescription=”@null”` pada ikon informasi dekoratif                                                                                                                                                                                                                                                                                                                       |
-| Detail family | <img src="screenshot/accessibility-testing/detail-family.png" width="250">                                                                                                                                                                                                                                                 | Menambahkan `contentDescription` unik pada teks nama keluarga di Top Bar untuk membedakannya dengan teks nama yang ada di bagian Header, mengubah `contentDescription` pada ikon keluarga di Header menjadi deskripsi fungsional “Family icon” agar TalkBack tidak membaca nama keluarga dua kali, menetapkan `contentDescription = null` pada komponen `InitialAvatar` di dalam daftar anggota karena identitas anggota sudah dijelaskan oleh teks nama di sampingnya, sehingga avatar dianggap sebagai elemen dekoratif, meningkatkan rasio kontras pada teks informasi jumlah anggota dan tanggal pembuatan di bagian Header dengan menghapus transparansi                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Join family   | <img src="screenshot/accessibility-testing/join-family.png" width="250">                                                                                                                                                                                                                                                   | Mengubah `contentDescription` pada ikon keluarga menjadi “Family icon” (`R.string.family_icon`) agar TalkBack tidak membaca nama keluarga dua kali, memberikan `contentDescription` unik pada teks nama keluarga di top navbar untuk membedakannya dengan teks nama yang ada di bagian Header utama, menetapkan `contentDescription = null` pada komponen `InitialAvatar` di dalam daftar anggota karena identitas anggota sudah dijelaskan oleh teks nama di sampingnya, mengubah warna label “Not a member” dari teks putih di atas biru transparan menjadi teks Hitam (`Color.Black`) di atas latar belakang biru solid (`primaryContainer`), meningkatkan ketebalan font pada label input dan menyesuaikan warna tombol “Join” saat tidak aktif agar tetap memiliki keterbacaan yang jelas terhadap latar belakang dialog, menghapus transparansi pada teks jumlah anggota dan tanggal pembuatan di Header                                                                                                                                                                                                                                |
-| Families      | <img src="screenshot/accessibility-testing/families.png" width="250"><br/><img src="screenshot/accessibility-testing/families2.png" width="250">                                                                                                                                                                           | Memberikan `contentDescription` unik pada judul Families di top navbar agar tidak dianggap identik dengan elemen teks serupa lainnya, mengubah `contentDescription = null` pada ikon keluarga dalam daftar dan avatar anggota, mengubah deskripsi ikon rumah di Header menjadi “Family icon”, memberikan `contentDescription = “Add new family”` pada tombol (+), mengubah skema warna label “Not a member” dari teks putih di atas biru transparan menjadi teks Hitam di atas latar belakang biru muda (`primaryContainer`), mengubah latar belakang kolom pencarian menjadi putih, menambahkan border, dan menggelapkan warna teks placeholder serta ikon pencarian, menghapus transparansi pada teks jumlah anggota dan tanggal pembuatan di Header, meningkatkan kontras warna teks pada tombol “Join” dan menyesuaikan warna saat tombol sedang non-aktif agar tetap terbaca, meningkatkan ukuran area sentuh tombol pin menjadi `40.dp` dan menambahkan `onClickLabel`, menambahkan `onClickLabel = “View [Name] details”` pada seluruh item daftar keluarga untuk memberikan informasi tambahan mengenai hasil dari aksi klik tersebut |
-| Map           | <img src="screenshot/accessibility-testing/map.png" width="250"><br/><img src="screenshot/accessibility-testing/map2.png" width="250"><br/><img src="screenshot/accessibility-testing/map3.png" width="250">                                                                                                               | Mengubah `android:layout_width` dan `android:layout_height` dari `48dp` menjadi `wrap_content`, menambahkan `android:minWidth="48dp"` dan `android:minHeight="48dp"`, menambahkan `android:padding="8dp"` untuk memberikan ruang bagi inisial nama jika pengguna meningkatkan ukuran font sistem                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+   Aplikasi melakukan validasi input pada beberapa flow utama sebelum data dikirim ke repository/API.
+
+   Contoh implementasi:
+
+    - Login menolak email/password kosong pada `AuthViewModel`.
+    - Create family menolak nama family kosong pada `CreateFamilyViewModel`.
+    - Edit profile menolak nama kosong pada `ProfileViewModel` dan bottom sheet edit profile.
+    - Join family menolak family code kosong pada `FamilyDetailViewModel`.
+    - Form lokasi favorit menolak nama kosong dan koordinat tidak valid pada `MapFragment`.
+    - Deep link share family memvalidasi `familyId` dengan `toIntOrNull()` dan hanya menerima scheme/host `nimons360://family/...`.
+
+2. **Penyimpanan data sensitif**
+
+   Auth token disimpan menggunakan `DataStore Preferences` melalui `DataStoreManager`, tidak hardcoded pada source code. Token dibaca oleh `AuthInterceptor` untuk memasang header Authorization dan dihapus ketika session expired.
+
+3. **Penggunaan koneksi aman**
+
+   REST API menggunakan base URL HTTPS:
+
+   ```text
+   https://mad.labpro.hmif.dev/
+   ```
+
+   URL asset/profile image juga dinormalisasi ke domain HTTPS backend saat response mengembalikan path relatif.
+
+4. **Error handling tanpa mengekspos informasi sensitif**
+
+   Error dari layer repository dibungkus dalam `AppError` lalu dipetakan menjadi pesan pengguna melalui `toUserMessage`. Aplikasi menampilkan pesan umum seperti gagal memuat profil, gagal join family, atau koneksi offline, bukan stack trace atau detail exception.
+
+### Analisis M4: Insufficient Input/Output Validation
+
+Risiko:
+
+- Input kosong atau format salah dapat menyebabkan request tidak valid.
+- Deep link dari luar aplikasi dapat membawa `familyId` atau `code` yang tidak sesuai.
+- Data dari API seperti `profileImageUrl` dapat berbentuk URL absolut atau path relatif.
+
+Analisis aplikasi:
+
+- Login, create family, edit profile, join family, dan form lokasi sudah memiliki validasi dasar di client.
+- Deep link hanya diproses jika scheme `nimons360` dan host `family` sesuai.
+- `familyId` dari deep link diparse menggunakan `toIntOrNull()`. Jika tidak valid, deep link diabaikan.
+- `profileImageUrl` dinormalisasi sebelum digunakan. URL kosong tidak diproses dan UI fallback ke avatar inisial.
+- Koordinat lokasi favorit diparse menggunakan `toDoubleOrNull()` sehingga input koordinat tidak valid tidak disimpan.
+
+Perbaikan yang diterapkan:
+
+- Menambahkan validasi deep link pada `MainActivity`.
+- Menambahkan fallback avatar ketika URL foto profil kosong/gagal dimuat.
+- Menolak operasi join/update/save ketika input wajib kosong.
+- Menggunakan `Uri.Builder` untuk membentuk deep link share family agar query parameter di-escape dengan benar.
+
+### Analisis M8: Security Misconfiguration
+
+Risiko:
+
+- Activity yang diekspos dapat dibuka dari aplikasi lain.
+- Deep link custom scheme dapat disalahgunakan jika tidak dibatasi.
+- Logging HTTP dapat membocorkan data sensitif.
+- File kamera/foto dapat terekspos jika file URI dibagikan langsung.
+
+Analisis aplikasi:
+
+- `MainActivity` diekspor karena diperlukan untuk menerima deep link.
+- Intent filter dibatasi hanya untuk link dengan scheme `nimons360` dan host `family`.
+- `MainActivity` memparse ulang deep link sebelum navigasi sehingga tidak semua intent eksternal langsung dipercaya.
+- `launchMode="singleTop"` digunakan agar deep link baru saat aplikasi sudah terbuka diproses melalui `onNewIntent()`, bukan membuat banyak instance activity.
+- `HttpLoggingInterceptor` hanya aktif pada debug build dan header `Authorization` direduksi menggunakan `redactHeader("Authorization")`.
+- File kamera dibagikan ke aplikasi kamera melalui `FileProvider`, bukan melalui path file langsung.
+
+Perbaikan yang diterapkan:
+
+- Menambahkan intent filter deep link yang spesifik untuk `nimons360://family/...`.
+- Menambahkan validasi scheme/host/path pada `Intent.toFamilyDeepLink()`.
+- Menambahkan `FileProvider` path untuk cache foto profile.
+- Menggunakan HTTPS untuk Retrofit base URL.
+- Menonaktifkan logging body HTTP pada release build.
+
+### Analisis M9: Insecure Data Storage
+
+Risiko:
+
+- Auth token yang tersimpan lokal dapat menjadi target jika storage aplikasi bocor.
+- Foto lokasi favorit dan file cache foto profile tersimpan pada filesystem aplikasi.
+- Data lokasi favorit mengandung informasi lokasi pengguna.
+
+Analisis aplikasi:
+
+- Token disimpan di `DataStore Preferences` melalui application context.
+- Token dihapus saat logout atau session expired.
+- Lokasi favorit disimpan lokal menggunakan Room/SQLite.
+- Foto lokasi favorit disimpan pada private app storage dan dihapus saat lokasi favorit dihapus.
+- File cache kamera profile dibuat pada `cacheDir` dan dibagikan melalui `FileProvider`.
+- Preferensi share location disimpan secara lokal dan digunakan untuk menghentikan pengiriman payload lokasi ke anggota family lain.
+
+Perbaikan yang diterapkan:
+
+- Menghapus token melalui `DataStoreManager.clearToken()` saat sign out/session expired.
+- Menghapus file foto lokasi favorit ketika lokasi dihapus.
+- Menggunakan app-specific storage untuk file foto.
+- Menambahkan toggle privacy lokasi agar pengguna dapat menghentikan pengiriman lokasi ke family.
