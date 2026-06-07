@@ -24,6 +24,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.content.res.ResourcesCompat
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.collectAsState
@@ -173,13 +174,6 @@ class MapFragment : Fragment() {
         favoriteBottomSheetBehavior = setupBottomSheet(binding.favoriteBottomSheetContainer)
         personBottomSheetBehavior = setupBottomSheet(binding.personBottomSheetContainer)
 
-        binding.persistentBottomSheet.btnCloseBottomSheet.setOnClickListener {
-            cleanupUnsavedDraftPhotos()
-            hideBottomSheet()
-        }
-        binding.favoriteBottomSheet.btnCloseFavoriteSheet.setOnClickListener {
-            hideBottomSheet()
-        }
         binding.persistentBottomSheet.btnCancelLocation.setOnClickListener {
             cleanupUnsavedDraftPhotos()
             hideBottomSheet()
@@ -321,7 +315,9 @@ class MapFragment : Fragment() {
         behavior.isHideable = true
         behavior.skipCollapsed = true
         behavior.state = BottomSheetBehavior.STATE_HIDDEN
-        if (bottomSheetView.id == R.id.formBottomSheetContainer) {
+        if (bottomSheetView.id == R.id.formBottomSheetContainer ||
+            bottomSheetView.id == R.id.favoriteBottomSheetContainer
+        ) {
             behavior.maxHeight = resources.displayMetrics.heightPixels - dpToPx(80)
         }
 
@@ -621,12 +617,22 @@ class MapFragment : Fragment() {
 
     private fun showBottomSheet(behavior: BottomSheetBehavior<*>, bottomSheetView: View) {
         hideOtherBottomSheets(behavior)
+        anchorMyLocationFabTo(bottomSheetView)
         bottomSheetView.visibility = View.VISIBLE
         if (behavior.state == BottomSheetBehavior.STATE_HIDDEN) {
             bottomSheetView.post {
                 behavior.state = BottomSheetBehavior.STATE_EXPANDED
             }
         }
+    }
+
+    private fun anchorMyLocationFabTo(bottomSheetView: View) {
+        val layoutParams = binding.fabMyLocation.layoutParams as? CoordinatorLayout.LayoutParams
+            ?: return
+        if (layoutParams.anchorId == bottomSheetView.id) return
+
+        layoutParams.anchorId = bottomSheetView.id
+        binding.fabMyLocation.layoutParams = layoutParams
     }
 
     private fun hideBottomSheet() {
