@@ -65,6 +65,8 @@ dependencies {
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
+    implementation(libs.coil.kt)
+    implementation(libs.coil.compose)
     implementation("org.maplibre.gl:android-sdk:11.0.0")
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
