@@ -150,7 +150,6 @@
     <string name="notification_permission_denied">Notification permission was denied.</string>
     <string name="family_notifications_channel">Family notifications</string>
     <string name="family_notification">Family Notification</string>
-    <string name="actions">ACTIONS</string>
     <string name="send_message">Send Message</string>
     <string name="message">Message</string>
     <string name="send">Send</string>
