@@ -178,6 +178,10 @@ class MapFragment : Fragment() {
         binding.favoriteBottomSheet.btnCloseFavoriteSheet.setOnClickListener {
             hideBottomSheet()
         }
+        binding.personBottomSheet.btnClosePersonSheet.setOnClickListener {
+            viewModel.clearGreeting()
+            hideBottomSheet()
+        }
         binding.persistentBottomSheet.btnCancelLocation.setOnClickListener {
             cleanupUnsavedDraftPhotos()
             hideBottomSheet()

@@ -26,7 +26,14 @@ private fun String.extractErrorMessage(): String {
         val json = JsonParser.parseString(this).asJsonObject
         when {
             json.has("message") -> json.get("message").asString
-            json.has("error") -> json.get("error").asString
+            json.has("error") -> {
+                val error = json.get("error")
+                if (error.isJsonObject && error.asJsonObject.has("message")) {
+                    error.asJsonObject.get("message").asString
+                } else {
+                    error.asString
+                }
+            }
             else -> this
         }
     }.getOrDefault(this)
