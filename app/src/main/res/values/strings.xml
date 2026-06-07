@@ -68,6 +68,9 @@
     <string name="family_detail_unknown_error">Something went wrong while loading this family.</string>
     <string name="family_code">FAMILY CODE</string>
     <string name="share_family_code_hint">Share this code so others can join your family</string>
+    <string name="share_family_link">Share Family Link</string>
+    <string name="share_family_link_message">Join %1$s on Nimons360: %2$s</string>
+    <string name="actions">ACTIONS</string>
     <string name="members">MEMBERS</string>
     <string name="join_family">Join Family</string>
     <string name="leave_family">Leave Family</string>
