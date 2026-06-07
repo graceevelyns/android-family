@@ -33,7 +33,9 @@ data class AuthUser(
     @SerializedName("email")
     val email: String,
     @SerializedName("fullName")
-    val fullName: String
+    val fullName: String,
+    @SerializedName("profileImageUrl")
+    val profileImageUrl: String? = null
 )
 
 // Profile DTOs
@@ -73,7 +75,9 @@ data class FamilyMemberBasicResponse(
     @SerializedName("fullName")
     val fullName: String,
     @SerializedName("email")
-    val email: String
+    val email: String,
+    @SerializedName("profileImageUrl")
+    val profileImageUrl: String? = null
 )
 
 data class FamilyMemberMyFamilyResponse(
@@ -84,7 +88,9 @@ data class FamilyMemberMyFamilyResponse(
     @SerializedName("email")
     val email: String,
     @SerializedName("joinedAt")
-    val joinedAt: String
+    val joinedAt: String,
+    @SerializedName("profileImageUrl")
+    val profileImageUrl: String? = null
 )
 
 data class MyFamilyResponse(
