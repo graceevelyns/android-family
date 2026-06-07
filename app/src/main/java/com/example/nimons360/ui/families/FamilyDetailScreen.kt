@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -270,7 +269,7 @@ private fun FamilyDetailContent(
                         Box(
                             modifier = Modifier
                                 .size(32.dp)
-                                .background(Color(0xFFE3EEFF), CircleShape),
+                                .background(Color(0xFFE3EEFF), RoundedCornerShape(8.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(

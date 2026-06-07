@@ -325,6 +325,7 @@ class MapViewModel @Inject constructor(
     fun sendGreeting(familyId: Int) {
         val targetUserId = lastGreetingTargetUserId ?: return
         if (lastGreetingMessage.isBlank() || isGreetingLoading) return
+        val familyName = lastGreetingFamilies.firstOrNull { it.id == familyId }?.name.orEmpty()
         isGreetingLoading = true
         emitMapState()
         viewModelScope.launch {
@@ -332,7 +333,11 @@ class MapViewModel @Inject constructor(
                 val result = notificationRepository.sendGreeting(
                     familyId = familyId,
                     targetUserId = targetUserId,
-                    message = lastGreetingMessage
+                    message = buildContextualGreetingBody(
+                        familyName = familyName,
+                        senderName = lastCurrentUserName,
+                        message = lastGreetingMessage
+                    )
                 )
             ) {
                 NotificationActionResult.Success -> {
@@ -346,6 +351,20 @@ class MapViewModel @Inject constructor(
             }
             isGreetingLoading = false
             emitMapState()
+        }
+    }
+
+    private fun buildContextualGreetingBody(
+        familyName: String,
+        senderName: String,
+        message: String
+    ): String {
+        val trimmedFamilyName = familyName.trim()
+        val trimmedSenderName = senderName.trim().ifBlank { "Nimons User" }
+        return if (trimmedFamilyName.isBlank()) {
+            "$trimmedSenderName: $message"
+        } else {
+            "[$trimmedFamilyName] $trimmedSenderName: $message"
         }
     }
 
