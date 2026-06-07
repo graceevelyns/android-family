@@ -1,5 +1,7 @@
 package com.example.nimons360.ui.families
 
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,6 +68,7 @@ import java.util.Locale
 @Composable
 fun FamilyDetailScreen(
     familyId: Int,
+    initialFamilyCode: String? = null,
     onBackClick: () -> Unit,
     viewModel: FamilyDetailViewModel = hiltViewModel()
 ) {
@@ -74,10 +77,16 @@ fun FamilyDetailScreen(
     val context = LocalContext.current
     var showJoinDialog by rememberSaveable(familyId) { mutableStateOf(false) }
     var showLeaveDialog by rememberSaveable(familyId) { mutableStateOf(false) }
-    var joinCode by rememberSaveable(familyId) { mutableStateOf("") }
+    var joinCode by rememberSaveable(familyId) { mutableStateOf(initialFamilyCode.orEmpty()) }
 
     LaunchedEffect(familyId) {
         viewModel.loadFamilyDetail(familyId = familyId)
+    }
+
+    LaunchedEffect(familyId, initialFamilyCode) {
+        if (!initialFamilyCode.isNullOrBlank()) {
+            joinCode = initialFamilyCode.uppercase(Locale.ENGLISH)
+        }
     }
 
     LaunchedEffect(viewModel) {
@@ -173,6 +182,9 @@ fun FamilyDetailScreen(
                         Toast.LENGTH_SHORT
                     ).show()
                 },
+                onShareFamilyLink = {
+                    shareFamilyLink(context, family)
+                },
                 onJoinFamilyClick = { showJoinDialog = true },
                 onLeaveFamilyClick = { showLeaveDialog = true }
             )
@@ -190,6 +202,7 @@ private fun FamilyDetailContent(
     family: FamilyDetailUiModel,
     isActionLoading: Boolean,
     onCopyFamilyCode: () -> Unit,
+    onShareFamilyLink: () -> Unit,
     onJoinFamilyClick: () -> Unit,
     onLeaveFamilyClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -212,6 +225,25 @@ private fun FamilyDetailContent(
         ) {
             if (family.isMember) {
                 if (family.familyCode.isNotBlank()) {
+                    Button(
+                        onClick = onShareFamilyLink,
+                        enabled = !isActionLoading,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.share_family_link),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+
                     FamilyCodeCard(
                         familyCode = family.familyCode,
                         onCopyClick = onCopyFamilyCode
@@ -270,6 +302,32 @@ private fun FamilyDetailContent(
             Spacer(modifier = Modifier.height(28.dp))
         }
     }
+}
+
+private fun shareFamilyLink(
+    context: android.content.Context,
+    family: FamilyDetailUiModel
+) {
+    val deepLink = Uri.Builder()
+        .scheme("nimons360")
+        .authority("family")
+        .appendPath(family.id.toString())
+        .appendQueryParameter("code", family.familyCode)
+        .build()
+        .toString()
+
+    val message = context.getString(R.string.share_family_link_message, family.name, deepLink)
+    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, message)
+    }
+
+    context.startActivity(
+        Intent.createChooser(
+            shareIntent,
+            context.getString(R.string.share_family_link)
+        )
+    )
 }
 
 @Composable
@@ -345,6 +403,7 @@ private fun FamilyDetailMemberPreview() {
             family = detailFamilyDemoData.first(),
             isActionLoading = false,
             onCopyFamilyCode = {},
+            onShareFamilyLink = {},
             onJoinFamilyClick = {},
             onLeaveFamilyClick = {}
         )
@@ -359,6 +418,7 @@ private fun FamilyDetailNonMemberPreview() {
             family = detailFamilyDemoData.first { !it.isMember },
             isActionLoading = false,
             onCopyFamilyCode = {},
+            onShareFamilyLink = {},
             onJoinFamilyClick = {},
             onLeaveFamilyClick = {}
         )

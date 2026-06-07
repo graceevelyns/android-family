@@ -141,8 +141,10 @@ class LoginActivity: AppCompatActivity() {
     }
 
     private fun navigateToMain() {
-        val intent = Intent(this@LoginActivity, MainActivity::class.java)
-        startActivity(intent)
+        val mainIntent = Intent(this@LoginActivity, MainActivity::class.java).apply {
+            data = intent?.data
+        }
+        startActivity(mainIntent)
         finish()
     }
 
