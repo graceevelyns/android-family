@@ -33,7 +33,8 @@ fun MainTopBar(
     onProfileClick: () -> Unit,
     modifier: Modifier = Modifier,
     isFloating: Boolean = false,
-    profileImageUrl: String? = null
+    profileImageUrl: String? = null,
+    profileImageCacheKey: String? = null
 ) {
     if (isFloating) {
         Surface(
@@ -44,7 +45,7 @@ fun MainTopBar(
             shadowElevation = 4.dp,
             color = Color(0xFFFFFBFE)
         ) {
-            TopBarContent(title, initial, profileImageUrl, onProfileClick)
+            TopBarContent(title, initial, profileImageUrl, profileImageCacheKey, onProfileClick)
         }
     } else {
         Column(
@@ -53,7 +54,7 @@ fun MainTopBar(
                 .background(Color(0xFFFFFBFE))
                 .statusBarsPadding()
         ) {
-            TopBarContent(title, initial, profileImageUrl, onProfileClick)
+            TopBarContent(title, initial, profileImageUrl, profileImageCacheKey, onProfileClick)
             HorizontalDivider(color = Color(0xFFCAC4D0), thickness = 1.dp)
         }
     }
@@ -65,6 +66,7 @@ private fun TopBarContent(
     title: String,
     initial: String,
     profileImageUrl: String?,
+    profileImageCacheKey: String?,
     onProfileClick: () -> Unit
 ) {
     TopAppBar(
@@ -91,6 +93,7 @@ private fun TopBarContent(
                     name = initial,
                     index = 0,
                     profileImageUrl = profileImageUrl,
+                    profileImageCacheKey = profileImageCacheKey,
                     sizeDp = 40,
                     textSize = 16.sp,
                     contentDescription = null

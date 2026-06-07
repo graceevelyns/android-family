@@ -153,7 +153,8 @@ class MapFragment : Fragment() {
                     initial = getInitial(state.currentUserName),
                     onProfileClick = { _onProfileClickListener?.invoke() },
                     isFloating = true,
-                    profileImageUrl = state.currentUserProfileImageUrl
+                    profileImageUrl = state.currentUserProfileImageUrl,
+                    profileImageCacheKey = state.currentUserProfileUpdatedAt
                 )
             }
         }
@@ -409,7 +410,7 @@ class MapFragment : Fragment() {
         if (!::mapLibre.isInitialized) return
         val style = mapLibre.style ?: return
 
-        updateSelfMarkerImage(style, state.currentUserProfileImageUrl)
+        updateSelfMarkerImage(style, state.currentUserProfileImageUrl, state.currentUserProfileUpdatedAt)
 
         style.getSourceAs<GeoJsonSource>(MEMBERS_SOURCE_ID)?.setGeoJson(
             FeatureCollection.fromFeatures(
@@ -443,13 +444,16 @@ class MapFragment : Fragment() {
             Point.fromLngLat(location.longitude, location.latitude)
         ).apply {
             addNumberProperty("heading", state.heading)
-            addStringProperty(PROP_SELF_ICON, currentSelfMarkerIconId(state.currentUserProfileImageUrl))
+            addStringProperty(
+                PROP_SELF_ICON,
+                currentSelfMarkerIconId(state.currentUserProfileImageUrl, state.currentUserProfileUpdatedAt)
+            )
         }
         style.getSourceAs<GeoJsonSource>(SOURCE_ID)?.setGeoJson(FeatureCollection.fromFeature(feature))
     }
 
-    private fun updateSelfMarkerImage(style: Style, profileImageUrl: String?) {
-        val normalizedUrl = normalizeProfileImageUrl(profileImageUrl)
+    private fun updateSelfMarkerImage(style: Style, profileImageUrl: String?, cacheKey: String?) {
+        val normalizedUrl = normalizeProfileImageUrl(profileImageUrl, cacheKey)
         if (normalizedUrl == null || normalizedUrl == selfMarkerProfileImageUrl) return
 
         val imageId = selfProfileMarkerImageId(normalizedUrl)
@@ -474,8 +478,8 @@ class MapFragment : Fragment() {
         }
     }
 
-    private fun currentSelfMarkerIconId(profileImageUrl: String?): String {
-        val normalizedUrl = normalizeProfileImageUrl(profileImageUrl)
+    private fun currentSelfMarkerIconId(profileImageUrl: String?, cacheKey: String?): String {
+        val normalizedUrl = normalizeProfileImageUrl(profileImageUrl, cacheKey)
         return if (normalizedUrl != null && normalizedUrl == selfMarkerProfileImageUrl) {
             selfProfileMarkerImageId(normalizedUrl)
         } else {
@@ -524,11 +528,12 @@ class MapFragment : Fragment() {
 
         binding.personBottomSheet.profileName.text = state.currentUserName
         binding.personBottomSheet.profileEmail.text = state.currentUserEmail
-        bindPersonAvatar(
-            name = state.currentUserName,
-            profileImageUrl = state.currentUserProfileImageUrl,
-            fallbackColor = null
-        )
+            bindPersonAvatar(
+                name = state.currentUserName,
+                profileImageUrl = state.currentUserProfileImageUrl,
+                cacheKey = state.currentUserProfileUpdatedAt,
+                fallbackColor = null
+            )
         binding.personBottomSheet.batteryValueText.text = state.batteryInfo
         binding.personBottomSheet.locationValueText.text = state.locationInfo
         binding.personBottomSheet.networkValueText.text = state.networkInfo
@@ -537,6 +542,7 @@ class MapFragment : Fragment() {
     private fun bindPersonAvatar(
         name: String,
         profileImageUrl: String?,
+        cacheKey: String? = null,
         fallbackColor: String?
     ) {
         val imageView = binding.personBottomSheet.profileImage
@@ -558,7 +564,7 @@ class MapFragment : Fragment() {
         imageView.backgroundTintList = fallbackColor?.let { ColorStateList.valueOf(Color.parseColor(it)) }
         imageView.visibility = View.GONE
 
-        val normalizedUrl = normalizeProfileImageUrl(profileImageUrl) ?: return
+        val normalizedUrl = normalizeProfileImageUrl(profileImageUrl, cacheKey) ?: return
         imageView.tag = normalizedUrl
 
         if (remoteImageCache.containsKey(normalizedUrl)) {
@@ -584,16 +590,26 @@ class MapFragment : Fragment() {
         }
     }
 
-    private fun normalizeProfileImageUrl(profileImageUrl: String?): String? {
+    private fun normalizeProfileImageUrl(profileImageUrl: String?, cacheKey: String? = null): String? {
         val trimmedUrl = profileImageUrl?.trim().orEmpty()
         if (trimmedUrl.isBlank()) return null
 
-        return when {
+        val normalizedUrl = when {
             trimmedUrl.startsWith("http://", ignoreCase = true) ||
                 trimmedUrl.startsWith("https://", ignoreCase = true) -> trimmedUrl
             trimmedUrl.startsWith("/") -> "$API_BASE_URL$trimmedUrl"
             else -> "$API_BASE_URL/$trimmedUrl"
         }
+
+        return normalizedUrl.withCacheKey(cacheKey)
+    }
+
+    private fun String.withCacheKey(cacheKey: String?): String {
+        val safeCacheKey = cacheKey?.trim().orEmpty()
+        if (safeCacheKey.isBlank()) return this
+
+        val separator = if (contains("?")) "&" else "?"
+        return "$this${separator}v=$safeCacheKey"
     }
 
     private fun loadRemoteProfileBitmap(url: String): Bitmap? {
