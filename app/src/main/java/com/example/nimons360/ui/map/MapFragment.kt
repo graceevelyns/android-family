@@ -24,6 +24,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.ArrayAdapter
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.content.res.ResourcesCompat
 import androidx.activity.result.contract.ActivityResultContracts
@@ -67,6 +68,8 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 import java.net.URL
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @AndroidEntryPoint
@@ -174,6 +177,16 @@ class MapFragment : Fragment() {
         formBottomSheetBehavior = setupBottomSheet(binding.formBottomSheetContainer)
         favoriteBottomSheetBehavior = setupBottomSheet(binding.favoriteBottomSheetContainer)
         personBottomSheetBehavior = setupBottomSheet(binding.personBottomSheetContainer)
+        binding.personBottomSheet.greetingFamilySpinner.adapter = ArrayAdapter<String>(
+            requireContext(),
+            android.R.layout.simple_spinner_dropdown_item,
+            emptyList()
+        )
+
+        binding.personBottomSheet.btnClosePersonSheet.setOnClickListener {
+            viewModel.clearGreeting()
+            hideBottomSheet()
+        }
 
         binding.persistentBottomSheet.btnCancelLocation.setOnClickListener {
             cleanupUnsavedDraftPhotos()
@@ -223,6 +236,13 @@ class MapFragment : Fragment() {
             }
         }
 
+        binding.personBottomSheet.btnSendGreeting.setOnClickListener {
+            val family = viewModel.mapState.value.greetingFamilies.getOrNull(
+                binding.personBottomSheet.greetingFamilySpinner.selectedItemPosition
+            ) ?: return@setOnClickListener
+            viewModel.sendGreeting(family.id)
+        }
+
         binding.mapView.onCreate(savedInstanceState)
 
         binding.mapView.getMapAsync { map ->
@@ -248,6 +268,7 @@ class MapFragment : Fragment() {
                             ?.toLongOrNull()
 
                         selectedMemberId = null
+                        viewModel.clearGreeting()
                         renderBottomSheetInfo(viewModel.mapState.value)
                         showBottomSheet(favoriteBottomSheetBehavior, binding.favoriteBottomSheetContainer)
                         return@addOnMapClickListener true
@@ -264,6 +285,7 @@ class MapFragment : Fragment() {
                         selectedMemberId = runCatching {
                             memberFeatures.first().getNumberProperty(PROP_USER_ID).toInt()
                         }.getOrNull()
+                        selectedMemberId?.let(viewModel::prepareGreeting)
                         renderBottomSheetInfo(viewModel.mapState.value)
                         showBottomSheet(personBottomSheetBehavior, binding.personBottomSheetContainer)
                         return@addOnMapClickListener true
@@ -278,6 +300,7 @@ class MapFragment : Fragment() {
                     if (selfFeatures.isNotEmpty()) {
                         selectedFavoriteId = null
                         selectedMemberId = null
+                        viewModel.clearGreeting()
                         renderBottomSheetInfo(viewModel.mapState.value)
                         showBottomSheet(personBottomSheetBehavior, binding.personBottomSheetContainer)
                         return@addOnMapClickListener true
@@ -404,6 +427,14 @@ class MapFragment : Fragment() {
                 }
             }
         }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.messages.collect { message ->
+                    Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     private fun renderMapSources(state: com.example.nimons360.viewmodel.UserMapState) {
@@ -523,6 +554,7 @@ class MapFragment : Fragment() {
                 selectedMember.longitude
             )
             binding.personBottomSheet.networkValueText.text = selectedMember.internetStatus
+            renderGreeting(state)
             return
         }
 
@@ -537,6 +569,7 @@ class MapFragment : Fragment() {
         binding.personBottomSheet.batteryValueText.text = state.batteryInfo
         binding.personBottomSheet.locationValueText.text = state.locationInfo
         binding.personBottomSheet.networkValueText.text = state.networkInfo
+        binding.personBottomSheet.greetingContainer.visibility = View.GONE
     }
 
     private fun bindPersonAvatar(
@@ -588,6 +621,58 @@ class MapFragment : Fragment() {
                 initialView.visibility = View.GONE
             }
         }
+    }
+
+    private fun renderGreeting(state: com.example.nimons360.viewmodel.UserMapState) {
+        val sheet = binding.personBottomSheet
+        sheet.greetingContainer.visibility = View.VISIBLE
+        val greetingLabel = greetingLabelFromMessage(state.greetingMessage)
+        sheet.greetingMessageText.text = if (greetingLabel.isBlank()) {
+            state.greetingMessage
+        } else {
+            "$greetingLabel!"
+        }
+        sheet.greetingMetaText.text = greetingMetaText()
+        sheet.btnSendGreeting.isEnabled =
+            state.greetingFamilies.isNotEmpty() && !state.isGreetingLoading
+        sheet.btnSendGreeting.text = if (state.isGreetingLoading) {
+            getString(R.string.loading)
+        } else {
+            if (greetingLabel.isBlank()) {
+                getString(R.string.send_greeting)
+            } else {
+                getString(R.string.send_greeting_with_label, greetingLabel)
+            }
+        }
+
+        val names = state.greetingFamilies.map { it.name }
+        val adapter = sheet.greetingFamilySpinner.adapter
+        val currentNames = (0 until adapter.count).map { adapter.getItem(it).toString() }
+        if (currentNames != names) {
+            sheet.greetingFamilySpinner.adapter = ArrayAdapter(
+                requireContext(),
+                android.R.layout.simple_spinner_dropdown_item,
+                names
+            )
+        }
+        sheet.greetingFamilySpinner.visibility =
+            if (names.size > 1) View.VISIBLE else View.GONE
+    }
+
+    private fun greetingLabelFromMessage(message: String): String {
+        return message.substringBefore(',', missingDelimiterValue = message)
+            .removeSuffix("!")
+            .trim()
+    }
+
+    private fun greetingMetaText(): String {
+        val now = LocalTime.now()
+        val period = when {
+            now.hour in 5..11 -> "MORNING"
+            now.hour in 12..17 -> "AFTERNOON"
+            else -> "NIGHT"
+        }
+        return "$period · ${now.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))}"
     }
 
     private fun normalizeProfileImageUrl(profileImageUrl: String?, cacheKey: String? = null): String? {

@@ -18,6 +18,8 @@ import com.example.nimons360.data.repository.IFamilyDetailRepository
 import com.example.nimons360.data.repository.IFamiliesRepository
 import com.example.nimons360.data.repository.IProfileRepository
 import com.example.nimons360.data.repository.ProfileRepository
+import com.example.nimons360.data.repository.INotificationRepository
+import com.example.nimons360.data.repository.NotificationRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -63,4 +65,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindFavoriteLocationRepository(impl: FavoriteLocationRepository): IFavoriteLocationRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindNotificationRepository(impl: NotificationRepository): INotificationRepository
 }
