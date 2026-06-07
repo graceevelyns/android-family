@@ -14,6 +14,7 @@ tags:
   - name: Auth
   - name: Profile
   - name: Families
+  - name: Notifications
 
 paths:
   /api/login:
@@ -93,6 +94,46 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /api/me/photo:
+    post:
+      tags:
+        - Profile
+      summary: Upload Profile Photo
+      description: >
+        Mengunggah atau mengganti foto profil pengguna yang sedang login.
+        Foto disimpan di server dan path-nya disimpan pada field profileImageUrl user.
+      operationId: uploadMyProfilePhoto
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadProfilePhotoRequest'
+            encoding:
+              photo:
+                contentType: image/png, image/jpeg
+      responses:
+        '200':
+          description: Foto profil berhasil diunggah
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          description: Ukuran foto melebihi batas 500 KB
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
   /api/families:
     get:
       tags:
@@ -142,6 +183,126 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/notifications/subscribe:
+    post:
+      tags:
+        - Notifications
+      summary: Subscribe Device Token
+      description: >
+        Mendaftarkan FCM token milik device user yang sedang login agar dapat
+        menerima push notification. Token sebelumnya milik user ini akan ditimpa.
+      operationId: subscribeDeviceToken
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscribeDeviceTokenRequest'
+      responses:
+        '200':
+          description: Device token berhasil didaftarkan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscribeDeviceTokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/notifications/unsubscribe:
+    post:
+      tags:
+        - Notifications
+      summary: Unsubscribe Device Token
+      description: >
+        Menghapus FCM token milik user yang sedang login sehingga tidak lagi
+        menerima push notification.
+      operationId: unsubscribeDeviceToken
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Device token berhasil dihapus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnsubscribeDeviceTokenResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/notifications/send:
+    post:
+      tags:
+        - Notifications
+      summary: Send Family Notification
+      description: >
+        Mengirimkan push notification ke seluruh anggota family kecuali pengirim.
+        Sender harus merupakan anggota family tersebut.
+      operationId: sendFamilyNotification
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendFamilyNotificationRequest'
+      responses:
+        '200':
+          description: Notifikasi family berhasil dikirim
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendFamilyNotificationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/notifications/greeting:
+    post:
+      tags:
+        - Notifications
+      summary: Send Greeting to Family Member
+      description: >
+        Mengirim push notification greeting ke satu anggota tertentu dalam suatu
+        family. Sender dan target keduanya harus merupakan anggota family yang sama.
+      operationId: sendGreetingToFamilyMember
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendGreetingRequest'
+      responses:
+        '200':
+          description: Greeting berhasil dikirim
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendGreetingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -291,6 +452,179 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+x-websocket-contract:
+  endpoint: https://mad.labpro.hmif.dev/ws/live
+  auth:
+    type: bearer
+    header: Authorization
+  clientMessages:
+    ping:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [ping]
+        payload:
+          type: object
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - type
+        - payload
+        - timestamp
+    update_presence:
+      type: object
+      description: >
+        Dikirimkan klien setiap detik. Server meneruskan message ini ke pengguna
+        lain melalui member_presence_updated. Field rotation adalah derajat 0-360.
+      properties:
+        type:
+          type: string
+          enum: [update_presence]
+        payload:
+          type: object
+          properties:
+            name:
+              type: string
+              example: Dhafin Fawwaz
+            latitude:
+              type: number
+              format: double
+              example: -6.8915
+            longitude:
+              type: number
+              format: double
+              example: 107.6107
+            rotation:
+              type: number
+              format: double
+              minimum: 0
+              maximum: 360
+              example: 120.5
+            batteryLevel:
+              type: integer
+              minimum: 0
+              maximum: 100
+              example: 85
+            isCharging:
+              type: boolean
+              example: false
+            internetStatus:
+              type: string
+              enum: [wifi, mobile]
+              example: wifi
+            metadata:
+              type: object
+              additionalProperties: true
+          required:
+            - name
+            - latitude
+            - longitude
+            - rotation
+            - batteryLevel
+            - isCharging
+            - internetStatus
+            - metadata
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - type
+        - payload
+        - timestamp
+  serverMessages:
+    pong:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [pong]
+        payload:
+          type: object
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - type
+        - payload
+        - timestamp
+    member_presence_updated:
+      type: object
+      description: >
+        Broadcast ke user yang setidaknya satu family dengan sender. Jika suatu
+        user tidak terupdate dalam 5 detik terakhir, user dianggap offline.
+      properties:
+        type:
+          type: string
+          enum: [member_presence_updated]
+        payload:
+          type: object
+          properties:
+            userId:
+              type: integer
+              format: int64
+              example: 12
+            email:
+              type: string
+              format: email
+              example: 13522084@std.stei.itb.ac.id
+            fullName:
+              type: string
+              example: Dhafin Fawwaz Ikramullah
+            latitude:
+              type: number
+              format: double
+              example: -6.8915
+            longitude:
+              type: number
+              format: double
+              example: 107.6107
+            rotation:
+              type: number
+              format: double
+              minimum: 0
+              maximum: 360
+              example: 120.5
+            batteryLevel:
+              type: integer
+              minimum: 0
+              maximum: 100
+              example: 85
+            isCharging:
+              type: boolean
+              example: false
+            internetStatus:
+              type: string
+              enum: [wifi, mobile]
+              example: wifi
+            metadata:
+              type: object
+              additionalProperties: true
+            profileImageUrl:
+              type: string
+              format: uri
+              nullable: true
+              example: https://mad.labpro.hmif.dev/uploads/13522084.png
+          required:
+            - userId
+            - email
+            - fullName
+            - latitude
+            - longitude
+            - rotation
+            - batteryLevel
+            - isCharging
+            - internetStatus
+            - metadata
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - type
+        - payload
+        - timestamp
+
 components:
   securitySchemes:
     bearerAuth:
@@ -360,6 +694,59 @@ components:
       required:
         - fullName
 
+    UploadProfilePhotoRequest:
+      type: object
+      properties:
+        photo:
+          type: string
+          format: binary
+          description: File foto profil berformat image/png atau image/jpeg, maksimal 500 KB.
+          maxLength: 512000
+      required:
+        - photo
+
+    SubscribeDeviceTokenRequest:
+      type: object
+      properties:
+        fcmToken:
+          type: string
+          example: fcm-device-token
+      required:
+        - fcmToken
+
+    SendFamilyNotificationRequest:
+      type: object
+      properties:
+        familyId:
+          type: integer
+          format: int64
+          example: 41
+        message:
+          type: string
+          example: Halo semua!
+      required:
+        - familyId
+        - message
+
+    SendGreetingRequest:
+      type: object
+      properties:
+        familyId:
+          type: integer
+          format: int64
+          example: 41
+        targetUserId:
+          type: integer
+          format: int64
+          example: 12
+        message:
+          type: string
+          example: Hi Dewo!
+      required:
+        - familyId
+        - targetUserId
+        - message
+
     CreateFamilyRequest:
       type: object
       properties:
@@ -415,6 +802,11 @@ components:
         fullName:
           type: string
           example: Dhafin Fawwaz Ikramullah
+        profileImageUrl:
+          type: string
+          format: uri
+          nullable: true
+          example: https://mad.labpro.hmif.dev/uploads/13522084.png
       required:
         - id
         - nim
@@ -510,6 +902,11 @@ components:
           type: string
           format: email
           example: 13522011@std.stei.itb.ac.id
+        profileImageUrl:
+          type: string
+          format: uri
+          nullable: true
+          example: https://mad.labpro.hmif.dev/uploads/13522084.png
       required:
         - fullName
         - email
@@ -523,6 +920,11 @@ components:
         email:
           type: string
           example: '********@std.stei.itb.ac.id'
+        profileImageUrl:
+          type: string
+          format: uri
+          nullable: true
+          example: https://mad.labpro.hmif.dev/uploads/13522084.png
       required:
         - fullName
         - email
@@ -545,6 +947,11 @@ components:
           type: string
           format: date-time
           example: '2026-03-15T10:00:00Z'
+        profileImageUrl:
+          type: string
+          format: uri
+          nullable: true
+          example: https://mad.labpro.hmif.dev/uploads/13522084.png
       required:
         - id
         - fullName
@@ -759,5 +1166,61 @@ components:
               example: true
           required:
             - left
+      required:
+        - data
+
+    SubscribeDeviceTokenResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            subscribed:
+              type: boolean
+              example: true
+          required:
+            - subscribed
+      required:
+        - data
+
+    UnsubscribeDeviceTokenResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            unsubscribed:
+              type: boolean
+              example: true
+          required:
+            - unsubscribed
+      required:
+        - data
+
+    SendFamilyNotificationResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            sent:
+              type: boolean
+              example: true
+          required:
+            - sent
+      required:
+        - data
+
+    SendGreetingResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            delivered:
+              type: boolean
+              example: true
+          required:
+            - delivered
       required:
         - data
