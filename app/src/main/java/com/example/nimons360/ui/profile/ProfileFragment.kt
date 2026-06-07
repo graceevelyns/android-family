@@ -90,7 +90,7 @@ class ProfileFragment : Fragment() {
                                 } else {
                                     profile.profileImageUrl
                                 }
-                                binding.ivProfilePicture.load(fullUrl) {
+                                binding.ivProfilePicture.load(fullUrl.withCacheKey(profile.updatedAt)) {
                                     crossfade(true)
                                     transformations(CircleCropTransformation())
                                 }
@@ -206,6 +206,14 @@ class ProfileFragment : Fragment() {
         } catch (e: Exception) {
             Toast.makeText(requireContext(), "Failed to read image", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun String.withCacheKey(cacheKey: String?): String {
+        val safeCacheKey = cacheKey?.trim().orEmpty()
+        if (safeCacheKey.isBlank()) return this
+
+        val separator = if (contains("?")) "&" else "?"
+        return "$this${separator}v=$safeCacheKey"
     }
 
     private fun showSignOutDialog() {

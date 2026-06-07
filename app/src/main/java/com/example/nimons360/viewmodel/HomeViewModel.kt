@@ -37,6 +37,7 @@ class HomeViewModel @Inject constructor(
     val profileState: StateFlow<HomeState<ProfileResponse>> = _profileState.asStateFlow()
 
     init {
+        observeProfileUpdates()
         refresh()
     }
 
@@ -57,6 +58,16 @@ class HomeViewModel @Inject constructor(
                     _profileState.value = HomeState.Error(
                         result.error.toUserMessage(context, R.string.error_load_profile_format)
                     )
+                }
+            }
+        }
+    }
+
+    private fun observeProfileUpdates() {
+        viewModelScope.launch {
+            profileRepository.profileUpdates.collect { profile ->
+                if (profile != null) {
+                    _profileState.value = HomeState.Success(profile)
                 }
             }
         }

@@ -101,7 +101,8 @@ fun HomeScreen(
                 title = stringResource(id = R.string.app_name),
                 initial = initial,
                 onProfileClick = onProfileClick,
-                profileImageUrl = profile?.profileImageUrl
+                profileImageUrl = profile?.profileImageUrl,
+                profileImageCacheKey = profile?.updatedAt
             )
         }
     ) { innerPadding ->
