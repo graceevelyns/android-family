@@ -1,5 +1,6 @@
 package com.example.nimons360.data.repository
 
+import android.util.Log
 import com.example.nimons360.data.api.ApiService
 import com.example.nimons360.data.api.dto.SendFamilyNotificationRequest
 import com.example.nimons360.data.api.dto.SendGreetingRequest
@@ -41,6 +42,7 @@ class NotificationRepository @Inject constructor(
         val token = try {
             FirebaseMessaging.getInstance().token.await()
         } catch (e: Exception) {
+            Log.w(TAG, "Failed to get FCM token", e)
             return NotificationActionResult.Error(AppError.Unknown(e.localizedMessage))
         }
         return subscribeToken(token, persistEnabled = true)
@@ -66,11 +68,14 @@ class NotificationRepository @Inject constructor(
         return try {
             val response = apiService.unsubscribeNotifications()
             if (response.isSuccessful && response.body()?.data?.unsubscribed == true) {
+                Log.d(TAG, "FCM token unsubscribed")
                 NotificationActionResult.Success
             } else {
+                Log.w(TAG, "Unsubscribe failed: HTTP ${response.code()}")
                 NotificationActionResult.Error(response.toHttpError())
             }
         } catch (e: Exception) {
+            Log.w(TAG, "Unsubscribe failed", e)
             NotificationActionResult.Error(AppError.Unknown(e.localizedMessage))
         }
     }
@@ -117,11 +122,14 @@ class NotificationRepository @Inject constructor(
             val response = apiService.subscribeNotifications(SubscribeNotificationRequest(fcmToken))
             if (response.isSuccessful && response.body()?.data?.subscribed == true) {
                 if (persistEnabled) preferences.setEnabled(true)
+                Log.d(TAG, "FCM token subscribed: ${fcmToken.take(12)}...")
                 NotificationActionResult.Success
             } else {
+                Log.w(TAG, "Subscribe failed: HTTP ${response.code()}")
                 NotificationActionResult.Error(response.toHttpError())
             }
         } catch (e: Exception) {
+            Log.w(TAG, "Subscribe failed", e)
             NotificationActionResult.Error(AppError.Unknown(e.localizedMessage))
         }
     }
@@ -143,6 +151,10 @@ class NotificationRepository @Inject constructor(
 
     private suspend fun hasSession(): Boolean {
         return !dataStoreManager.getToken().firstOrNull().isNullOrBlank()
+    }
+
+    private companion object {
+        const val TAG = "NimonsNotification"
     }
 }
 

@@ -131,12 +131,20 @@ class FamilyDetailViewModel @Inject constructor(
 
     fun sendFamilyNotification(message: String) {
         val familyId = loadedFamilyId ?: return
+        val family = _uiState.value.family ?: return
         val trimmedMessage = message.trim()
         if (trimmedMessage.isBlank() || _uiState.value.isActionLoading) return
 
         _uiState.value = _uiState.value.copy(isActionLoading = true)
         viewModelScope.launch {
-            when (val result = notificationRepository.sendBroadcast(familyId, trimmedMessage)) {
+            val senderName = resolveCurrentUserIdentity()?.fullName?.takeIf { it.isNotBlank() }
+                ?: context.getString(R.string.app_name)
+            val notificationBody = buildContextualNotificationBody(
+                familyName = family.name,
+                senderName = senderName,
+                message = trimmedMessage
+            )
+            when (val result = notificationRepository.sendBroadcast(familyId, notificationBody)) {
                 NotificationActionResult.Success -> {
                     _uiState.value = _uiState.value.copy(isActionLoading = false)
                     _messages.emit(context.getString(R.string.family_notification_sent))
@@ -150,6 +158,14 @@ class FamilyDetailViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    private fun buildContextualNotificationBody(
+        familyName: String,
+        senderName: String,
+        message: String
+    ): String {
+        return "[${familyName.trim()}] ${senderName.trim()}: $message"
     }
 
     private suspend fun resolveCurrentUserIdentity(): CurrentUserIdentity? {

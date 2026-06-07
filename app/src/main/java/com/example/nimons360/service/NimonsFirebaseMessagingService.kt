@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.example.nimons360.R
 import com.example.nimons360.data.repository.INotificationRepository
@@ -33,6 +34,7 @@ class NimonsFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
+        Log.d(TAG, "FCM token refreshed: ${token.take(12)}...")
         serviceScope.launch {
             notificationRepository.subscribeTokenIfEnabled(token)
         }
@@ -40,12 +42,22 @@ class NimonsFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
-        if (!notificationPreferences.isEnabled()) return
+        Log.d(
+            TAG,
+            "FCM message received title=${message.notification?.title}, body=${message.notification?.body}, data=${message.data}"
+        )
+        if (!notificationPreferences.isEnabled()) {
+            Log.d(TAG, "Notification ignored because local preference is disabled")
+            return
+        }
 
         val body = message.notification?.body
             ?: message.data["message"]
             ?: message.data["body"]
-            ?: return
+            ?: run {
+                Log.w(TAG, "Notification ignored because body is empty")
+                return
+            }
         val title = message.notification?.title
             ?: message.data["title"]
             ?: getString(R.string.family_notification)
@@ -89,5 +101,6 @@ class NimonsFirebaseMessagingService : FirebaseMessagingService() {
 
     private companion object {
         const val CHANNEL_ID = "family_notifications"
+        const val TAG = "NimonsNotification"
     }
 }
