@@ -105,7 +105,8 @@ private fun FamilyDetailResponse.toModel(): FamilyDetail {
         members = members.map { member ->
             FamilyDetailMember(
                 fullName = member.fullName,
-                email = member.email
+                email = member.email,
+                profileImageUrl = member.profileImageUrl
             )
         }
     )

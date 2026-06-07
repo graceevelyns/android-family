@@ -58,7 +58,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.nimons360.R
 import com.example.nimons360.data.api.dto.DiscoverFamilyResponse
 import com.example.nimons360.data.api.dto.MyFamilyResponse
-import com.example.nimons360.ui.components.InitialAvatar
+import com.example.nimons360.ui.components.ProfileAvatar
 import com.example.nimons360.ui.components.MainTopBar
 import com.example.nimons360.ui.theme.*
 import com.example.nimons360.viewmodel.HomeState
@@ -92,6 +92,7 @@ fun HomeScreen(
     Scaffold(
         containerColor = Color(0xFFF6F5F8),
         topBar = {
+            val profile = (profileState as? HomeState.Success)?.data
             val initial = when (val state = profileState) {
                 is HomeState.Success -> state.data.fullName.firstOrNull()?.toString()?.uppercase() ?: ""
                 else -> ""
@@ -99,7 +100,8 @@ fun HomeScreen(
             MainTopBar(
                 title = stringResource(id = R.string.app_name),
                 initial = initial,
-                onProfileClick = onProfileClick
+                onProfileClick = onProfileClick,
+                profileImageUrl = profile?.profileImageUrl
             )
         }
     ) { innerPadding ->
@@ -242,7 +244,15 @@ private fun MyFamilyCard(
                 color = Color(0xFF49454F)
             )
             Spacer(modifier = Modifier.height(16.dp))
-            MemberAvatars(members = family.members.map { it.fullName })
+            MemberAvatars(
+                members = family.members.mapIndexed { index, member ->
+                    HomeMemberAvatar(
+                        name = member.fullName,
+                        profileImageUrl = member.profileImageUrl,
+                        avatarIndex = index
+                    )
+                }
+            )
         }
     }
 }
@@ -313,7 +323,16 @@ private fun DiscoverFamilyItem(
             )
         }
 
-        MemberAvatars(members = family.members.map { it.fullName }, maxVisible = 3)
+        MemberAvatars(
+            members = family.members.mapIndexed { index, member ->
+                HomeMemberAvatar(
+                    name = member.fullName,
+                    profileImageUrl = member.profileImageUrl,
+                    avatarIndex = index
+                )
+            },
+            maxVisible = 3
+        )
 
         Spacer(modifier = Modifier.width(16.dp))
 
@@ -348,19 +367,26 @@ private fun HomeErrorState(message: String) {
     Text(text = message, modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
 }
 
+private data class HomeMemberAvatar(
+    val name: String,
+    val profileImageUrl: String?,
+    val avatarIndex: Int
+)
+
 @Composable
-fun MemberAvatars(members: List<String>, maxVisible: Int = 3) {
+private fun MemberAvatars(members: List<HomeMemberAvatar>, maxVisible: Int = 3) {
     Row(
         modifier = Modifier.semantics(mergeDescendants = true) {
-            contentDescription = "Family members: ${members.joinToString(", ")}"
+            contentDescription = "Family members: ${members.joinToString(", ") { it.name }}"
         },
         verticalAlignment = Alignment.CenterVertically
     ) {
         val visibleMembers = members.take(maxVisible)
-        visibleMembers.forEachIndexed { index, name ->
-            InitialAvatar(
-                name = name,
-                index = index,
+        visibleMembers.forEachIndexed { index, member ->
+            ProfileAvatar(
+                name = member.name,
+                index = member.avatarIndex,
+                profileImageUrl = member.profileImageUrl,
                 sizeDp = 26,
                 textSize = 11.sp,
                 contentDescription = null

@@ -7,7 +7,12 @@ import android.content.res.ColorStateList
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.BitmapShader
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
@@ -83,6 +88,8 @@ class MapFragment : Fragment() {
     private var pendingCameraFile: File? = null
     private var renderedFavoriteDetailKey: String? = null
     private val remoteImageCache = mutableMapOf<String, Bitmap?>()
+    private var selfMarkerProfileImageUrl: String? = null
+    private val registeredSelfMarkerImageIds = mutableSetOf<String>()
 
     private var hasCenteredOnUserLocation = false
     private var _onProfileClickListener by mutableStateOf<(() -> Unit)?>(null)
@@ -144,7 +151,8 @@ class MapFragment : Fragment() {
                     title = stringResource(id = R.string.map),
                     initial = getInitial(state.currentUserName),
                     onProfileClick = { _onProfileClickListener?.invoke() },
-                    isFloating = true
+                    isFloating = true,
+                    profileImageUrl = state.currentUserProfileImageUrl
                 )
             }
         }
@@ -405,6 +413,8 @@ class MapFragment : Fragment() {
         if (!::mapLibre.isInitialized) return
         val style = mapLibre.style ?: return
 
+        updateSelfMarkerImage(style, state.currentUserProfileImageUrl)
+
         style.getSourceAs<GeoJsonSource>(MEMBERS_SOURCE_ID)?.setGeoJson(
             FeatureCollection.fromFeatures(
                 state.activeMembers.map { member ->
@@ -437,8 +447,48 @@ class MapFragment : Fragment() {
             Point.fromLngLat(location.longitude, location.latitude)
         ).apply {
             addNumberProperty("heading", state.heading)
+            addStringProperty(PROP_SELF_ICON, currentSelfMarkerIconId(state.currentUserProfileImageUrl))
         }
         style.getSourceAs<GeoJsonSource>(SOURCE_ID)?.setGeoJson(FeatureCollection.fromFeature(feature))
+    }
+
+    private fun updateSelfMarkerImage(style: Style, profileImageUrl: String?) {
+        val normalizedUrl = normalizeProfileImageUrl(profileImageUrl)
+        if (normalizedUrl == null || normalizedUrl == selfMarkerProfileImageUrl) return
+
+        val imageId = selfProfileMarkerImageId(normalizedUrl)
+        if (imageId in registeredSelfMarkerImageIds) {
+            selfMarkerProfileImageUrl = normalizedUrl
+            return
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val bitmap = withContext(Dispatchers.IO) {
+                loadRemoteProfileBitmap(normalizedUrl)?.toCircleBitmap(dpToPx(48))
+            } ?: return@launch
+
+            if (_binding == null || !::mapLibre.isInitialized) return@launch
+            val currentStyle = mapLibre.style ?: return@launch
+            if (imageId !in registeredSelfMarkerImageIds) {
+                currentStyle.addImage(imageId, bitmap)
+                registeredSelfMarkerImageIds += imageId
+            }
+            selfMarkerProfileImageUrl = normalizedUrl
+            renderMapSources(viewModel.mapState.value)
+        }
+    }
+
+    private fun currentSelfMarkerIconId(profileImageUrl: String?): String {
+        val normalizedUrl = normalizeProfileImageUrl(profileImageUrl)
+        return if (normalizedUrl != null && normalizedUrl == selfMarkerProfileImageUrl) {
+            selfProfileMarkerImageId(normalizedUrl)
+        } else {
+            ICON_USER_ID
+        }
+    }
+
+    private fun selfProfileMarkerImageId(normalizedUrl: String): String {
+        return "$ICON_USER_PROFILE_ID-${normalizedUrl.hashCode()}"
     }
 
     private fun renderBottomSheetInfo(state: com.example.nimons360.viewmodel.UserMapState) {
@@ -556,6 +606,17 @@ class MapFragment : Fragment() {
                 BitmapFactory.decodeStream(input)
             }
         }.getOrNull()
+    }
+
+    private fun Bitmap.toCircleBitmap(sizePx: Int): Bitmap {
+        val output = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(output)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val scaledBitmap = Bitmap.createScaledBitmap(this, sizePx, sizePx, true)
+
+        paint.shader = BitmapShader(scaledBitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        canvas.drawOval(RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat()), paint)
+        return output
     }
 
     private fun showBottomSheet(behavior: BottomSheetBehavior<*>, bottomSheetView: View) {
@@ -888,7 +949,7 @@ class MapFragment : Fragment() {
 
         val iconLayer = SymbolLayer(ICON_LAYER_ID, SOURCE_ID)
             .withProperties(
-                PropertyFactory.iconImage(ICON_USER_ID),
+                PropertyFactory.iconImage(Expression.get(PROP_SELF_ICON)),
                 PropertyFactory.iconSize(0.5f),
                 PropertyFactory.iconAllowOverlap(true),
                 PropertyFactory.iconIgnorePlacement(true)
@@ -1015,8 +1076,10 @@ class MapFragment : Fragment() {
         private const val FAVORITES_CIRCLE_LAYER_ID = "favorites-circle-layer"
         private const val FAVORITES_TEXT_LAYER_ID = "favorites-text-layer"
         private const val ICON_USER_ID = "icon-user"
+        private const val ICON_USER_PROFILE_ID = "icon-user-profile"
         private const val ICON_PIN_BG_ID = "icon-pin-bg"
         private const val PROP_USER_ID = "userId"
+        private const val PROP_SELF_ICON = "selfIcon"
         private const val PROP_FAVORITE_ID = "favoriteId"
         private const val PROP_FAVORITE_INITIAL = "favoriteInitial"
         private const val FAVORITE_COLOR = "#F59E0B"
