@@ -140,6 +140,7 @@
     <string name="icon_family_2">Family icon 2</string>
     <string name="icon_party">Party icon</string>"
     <string name="sign_in_loading_hint">Loading...</string>
+    <string name="settings">SETTINGS</string>
     <string name="notifications">Notifications</string>
     <string name="notifications_preference_hint">Receive messages and greetings from your families</string>
     <string name="notification_permission_denied">Notification permission was denied.</string>
