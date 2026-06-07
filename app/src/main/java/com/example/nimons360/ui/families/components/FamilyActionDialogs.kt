@@ -297,8 +297,7 @@ internal fun SendFamilyMessageBottomSheet(
                 onValueChange = onMessageChange,
                 enabled = !isSubmitting,
                 label = { Text(text = stringResource(id = R.string.message)) },
-                singleLine = false,
-                minLines = 2,
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(8.dp))

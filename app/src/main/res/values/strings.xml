@@ -153,6 +153,9 @@
     <string name="send_message_family_hint">This message will be sent to your family members.</string>
     <string name="family_notification_sent">Message sent to your family.</string>
     <string name="send_a_greeting">SEND A GREETING</string>
+    <string name="greeting_emoji">🌅</string>
+    <string name="greeting_auto_selected">MORNING · 9:41 AM</string>
+    <string name="greeting_auto_selected_hint">Auto-selected based on current time</string>
     <string name="good_morning">Good Morning!</string>
     <string name="select_family">Select family</string>
     <string name="send_greeting">Send Greeting</string>

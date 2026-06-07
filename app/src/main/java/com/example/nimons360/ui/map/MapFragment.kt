@@ -62,6 +62,8 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 import java.net.URL
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @AndroidEntryPoint
@@ -572,6 +574,7 @@ class MapFragment : Fragment() {
         val sheet = binding.personBottomSheet
         sheet.greetingContainer.visibility = View.VISIBLE
         sheet.greetingMessageText.text = state.greetingMessage
+        sheet.greetingMetaText.text = greetingMetaText()
         sheet.btnSendGreeting.isEnabled =
             state.greetingFamilies.isNotEmpty() && !state.isGreetingLoading
         sheet.btnSendGreeting.text = if (state.isGreetingLoading) {
@@ -592,6 +595,16 @@ class MapFragment : Fragment() {
         }
         sheet.greetingFamilySpinner.visibility =
             if (names.size > 1) View.VISIBLE else View.GONE
+    }
+
+    private fun greetingMetaText(): String {
+        val now = LocalTime.now()
+        val period = when {
+            now.hour in 5..11 -> "MORNING"
+            now.hour in 12..17 -> "AFTERNOON"
+            else -> "NIGHT"
+        }
+        return "$period · ${now.format(DateTimeFormatter.ofPattern("h:mm a", Locale.US))}"
     }
 
     private fun normalizeProfileImageUrl(profileImageUrl: String?): String? {
