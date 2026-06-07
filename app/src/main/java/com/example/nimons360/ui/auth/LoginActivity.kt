@@ -59,6 +59,8 @@ class LoginActivity: AppCompatActivity() {
         btnLogin = findViewById(R.id.btnLogin)
         loadingOverlay = findViewById(R.id.loadingOverlay)
 
+        restoreInputState(savedInstanceState)
+
         btnLogin.setOnClickListener {
             onClickLogin()
         }
@@ -67,6 +69,19 @@ class LoginActivity: AppCompatActivity() {
         checkExistingSession()
 
         observeLoginState()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(KEY_EMAIL, etEmail.text.toString())
+        outState.putString(KEY_PASSWORD, etPassword.text.toString())
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun restoreInputState(savedInstanceState: Bundle?) {
+        if (savedInstanceState == null) return
+
+        etEmail.setText(savedInstanceState.getString(KEY_EMAIL).orEmpty())
+        etPassword.setText(savedInstanceState.getString(KEY_PASSWORD).orEmpty())
     }
 
     private fun checkExistingSession() {
@@ -152,5 +167,10 @@ class LoginActivity: AppCompatActivity() {
         val email = etEmail.text.toString()
         val password = etPassword.text.toString()
         viewModel.login(email, password)
+    }
+
+    companion object {
+        private const val KEY_EMAIL = "login_email"
+        private const val KEY_PASSWORD = "login_password"
     }
 }

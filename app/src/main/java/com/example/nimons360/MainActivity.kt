@@ -73,8 +73,10 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var dataStoreManager: DataStoreManager
 
-    private var pendingFamilyDeepLink by mutableStateOf<FamilyDeepLink?>(null)
+    @Inject
     lateinit var notificationRepository: INotificationRepository
+
+    private var pendingFamilyDeepLink by mutableStateOf<FamilyDeepLink?>(null)
 
     private val requestTrackingPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
